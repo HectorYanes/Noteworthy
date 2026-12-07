@@ -9,5 +9,8 @@
   },
   "devDependencies": {
     "electron": "^44.0.0"
+  },
+  "dependencies": {
+    "liquidjs": "^10.31.0"
   }
 }

@@ -24,6 +24,15 @@
     setStatus(id, status) {
       return bridge().setStatus(id, status);
     },
+    trashNotes(ids) {
+      return bridge().trashNotes(ids);
+    },
+    emptyTrash() {
+      return bridge().emptyTrash();
+    },
+    moveNotesToBook(ids, bookId) {
+      return bridge().moveNotesToBook(ids, bookId);
+    },
   };
 
   if (typeof module !== "undefined" && module.exports) {

@@ -13,27 +13,33 @@ class TagsService {
 
   addTag(noteId, name) {
     const note = this.#note(noteId);
-    const trimmed = name.trim();
-    if (!trimmed) {
-      throw new Error("tag name is required");
-    }
-
-    let tag = this.tags.all().find((candidate) => candidate.name === trimmed);
-    if (!tag) {
-      const now = this.now();
-      tag = this.tags.put({
-        _id: this.tags.newId(),
-        name: trimmed,
-        color: "default",
-        updatedAt: now,
-        createdAt: now,
-      });
-    }
+    const tag = this.ensureTag(name);
 
     if (note.tags.includes(tag._id)) {
       return note;
     }
     return this.#save(note, { tags: [...note.tags, tag._id] });
+  }
+
+  ensureTag(name) {
+    const trimmed = String(name ?? "").trim();
+    if (!trimmed) {
+      throw new Error("tag name is required");
+    }
+
+    const existing = this.tags.all().find((candidate) => candidate.name === trimmed);
+    if (existing) {
+      return existing;
+    }
+
+    const now = this.now();
+    return this.tags.put({
+      _id: this.tags.newId(),
+      name: trimmed,
+      color: "default",
+      updatedAt: now,
+      createdAt: now,
+    });
   }
 
   removeTag(noteId, tagId) {

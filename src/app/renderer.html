@@ -60,6 +60,12 @@
               <span class="sidebar-label">All Notes</span>
               <span id="all-notes-count" class="sidebar-count">0</span>
             </button>
+            <button id="trash" type="button" class="sidebar-item">
+              <span class="sidebar-label">Trash</span>
+            </button>
+            <button id="templates" type="button" class="sidebar-item">
+              <span class="sidebar-label">Templates</span>
+            </button>
           </section>
 
           <section class="sidebar-section">
@@ -84,10 +90,12 @@
           <div class="note-list-title">
             <span id="notebook-title">All Notes</span>
             <span id="note-count" class="note-count">0</span>
-            <button id="new-note" type="button" class="icon-button" title="New note" aria-label="New note">+</button>
+            <div class="note-list-actions">
+              <button id="empty-trash" type="button" class="text-button" hidden>Empty Trash</button>
+              <button id="new-note" type="button" class="icon-button" title="New note" aria-label="New note">+</button>
+            </div>
           </div>
           <input id="note-search" type="search" placeholder="Search" aria-label="Search notes" />
-          <p class="note-list-sort">Date updated</p>
         </header>
         <ul id="notes"></ul>
       </section>
@@ -140,6 +148,12 @@
               </button>
             </div>
             <button id="pin-toggle" type="button" aria-pressed="false">Pin</button>
+            <button id="delete-note" type="button" class="text-button">Move to Trash</button>
+            <select id="restore-book" class="meta-chip" aria-label="Restore to notebook" hidden></select>
+            <button id="restore-note" type="button" class="text-button" hidden>Restore</button>
+            <select id="template-select" class="meta-chip" aria-label="Template" hidden></select>
+            <button id="apply-template" type="button" class="text-button" hidden>Apply Template</button>
+            <button id="new-from-template" type="button" class="text-button" hidden>New Note from Template</button>
             <select id="export-select" aria-label="Export note">
               <option value="">Export…</option>
               <option value="markdown">Markdown…</option>
@@ -164,6 +178,7 @@
       </form>
     </dialog>
     <script src="../shared/dom.js"></script>
+    <script src="../shared/icons.js"></script>
     <script src="../shared/store.js"></script>
     <script src="../shared/markdown.js"></script>
     <script src="../shared/note-view.js"></script>
@@ -173,6 +188,8 @@
     <script src="../notes/notes.api.js"></script>
     <script src="../notebooks/notebooks.api.js"></script>
     <script src="../tags/tags.api.js"></script>
+    <script src="../templates/recent.js"></script>
+    <script src="../templates/templates.api.js"></script>
     <script src="../transfer/transfer.api.js"></script>
     <script src="../preview/preview.view.js"></script>
     <script src="../editor/editor.view.js"></script>

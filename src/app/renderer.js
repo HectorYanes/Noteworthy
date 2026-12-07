@@ -2,6 +2,8 @@ const api = window.noteworthy;
 const notesApi = window.noteworthyNotesApi;
 const notebooksApi = window.noteworthyNotebooksApi;
 const tagsApi = window.noteworthyTagsApi;
+const templatesApi = window.noteworthyTemplatesApi;
+const templateHelpers = window.noteworthyTemplates;
 const transferApi = window.noteworthyTransferApi;
 const themeApi = window.noteworthyTheme;
 const editorModeApi = window.noteworthyEditorMode;
@@ -15,12 +17,15 @@ const elements = {
   app: document.getElementById("noteworthy"),
   allNotes: document.getElementById("all-notes"),
   allNotesCount: document.getElementById("all-notes-count"),
+  templates: document.getElementById("templates"),
+  trash: document.getElementById("trash"),
   notebooks: document.getElementById("notebooks"),
   statusList: document.getElementById("status-list"),
   tagList: document.getElementById("tag-list"),
   notes: document.getElementById("notes"),
   notebookTitle: document.getElementById("notebook-title"),
   noteCount: document.getElementById("note-count"),
+  emptyTrash: document.getElementById("empty-trash"),
   noteSearch: document.getElementById("note-search"),
   editorEmpty: document.getElementById("editor-empty"),
   editorPanel: document.getElementById("editor-panel"),
@@ -33,6 +38,12 @@ const elements = {
   noteUpdated: document.getElementById("note-updated"),
   modeButtons: Array.from(document.querySelectorAll(".mode-toggle button")),
   pinToggle: document.getElementById("pin-toggle"),
+  deleteNote: document.getElementById("delete-note"),
+  restoreNote: document.getElementById("restore-note"),
+  restoreBook: document.getElementById("restore-book"),
+  templateSelect: document.getElementById("template-select"),
+  applyTemplate: document.getElementById("apply-template"),
+  newFromTemplate: document.getElementById("new-from-template"),
   statusSelect: document.getElementById("note-status"),
   noteTags: document.getElementById("note-tags"),
   tagInput: document.getElementById("tag-input"),
@@ -189,15 +200,105 @@ async function createNote() {
   const bookId =
     state.filter.kind === "book"
       ? state.filter.value
-      : (state.notebooks[0]?._id ?? "book:inbox");
+      : state.filter.kind === "template"
+        ? "template"
+        : (state.notebooks[0]?._id ?? "book:inbox");
   const note = await notesApi.createNote({ bookId });
   store.set({ allNotes: [note, ...store.get().allNotes] });
   const current = store.get();
-  if (!(current.filter.kind === "book" && current.filter.value === bookId)) {
+  const staysInPlace =
+    (current.filter.kind === "book" && current.filter.value === bookId) ||
+    current.filter.kind === "template";
+  if (!staysInPlace) {
     store.set({ filter: { kind: "book", value: bookId } });
   }
   views.library.render();
   await openNote(note._id);
+}
+
+function closeEditor() {
+  store.set({ selectedNote: undefined });
+  views.editor.clear();
+  views.preview.render("");
+  views.tags.render();
+}
+
+async function deleteNote() {
+  const state = store.get();
+  if (!state.selectedNote) {
+    return;
+  }
+  await flushSave();
+  await notesApi.trashNotes([state.selectedNote._id]);
+  closeEditor();
+  await refreshLibrary();
+  views.library.render();
+  views.notes.render();
+}
+
+async function emptyTrash() {
+  const state = store.get();
+  const trashed = state.allNotes.filter((note) => note.bookId === "trash");
+  if (trashed.length === 0) {
+    return;
+  }
+  const confirmed =
+    typeof window.confirm !== "function" ||
+    window.confirm("Permanently delete every note in Trash? This cannot be undone.");
+  if (!confirmed) {
+    return;
+  }
+  await flushSave();
+  await notesApi.emptyTrash();
+  if (state.selectedNote && state.selectedNote.bookId === "trash") {
+    closeEditor();
+  }
+  await refreshLibrary();
+  views.library.render();
+  views.notes.render();
+}
+
+async function restoreNote() {
+  const state = store.get();
+  if (!state.selectedNote) {
+    return;
+  }
+  const bookId = elements.restoreBook.value || state.notebooks[0]?._id || "book:inbox";
+  await flushSave();
+  const [restored] = await notesApi.moveNotesToBook([state.selectedNote._id], bookId);
+  await refreshLibrary();
+  store.set({ selectedNote: restored });
+  views.editor.populate(restored);
+  views.preview.render(restored.body);
+  views.tags.render();
+  views.library.render();
+  views.notes.render();
+}
+
+async function createNoteFromTemplate(templateId) {
+  await flushSave();
+  const note = await templatesApi.createNoteFromTemplate(templateId);
+  templateHelpers.rememberRecent(localStorage, templateId);
+  await refreshLibrary();
+  store.set({ filter: { kind: "book", value: note.bookId } });
+  views.library.render();
+  await openNote(note._id);
+}
+
+async function applyTemplate() {
+  const state = store.get();
+  const templateId = elements.templateSelect.value;
+  if (!state.selectedNote || !templateId) {
+    return;
+  }
+  await flushSave();
+  const updated = await templatesApi.applyTemplate(state.selectedNote._id, templateId);
+  templateHelpers.rememberRecent(localStorage, templateId);
+  store.set({ selectedNote: updated });
+  views.editor.populate(updated);
+  views.preview.render(updated.body);
+  updateNoteInList(updated);
+  views.tags.render();
 }
 
 async function togglePin() {
@@ -380,9 +481,13 @@ async function runMenuAction(id) {
 
 const actions = {
   addTagFromInput,
+  applyTemplate,
   changeStatus,
   createNote,
+  createNoteFromTemplate,
   currentThemeMode,
+  deleteNote,
+  emptyTrash,
   exportNote,
   flushSave,
   importNotes,
@@ -390,6 +495,7 @@ const actions = {
   onBodyInput,
   openNote,
   removeTag,
+  restoreNote,
   runMenuAction,
   scheduleSave,
   selectFilter,
@@ -420,6 +526,10 @@ document.addEventListener("keydown", (event) => {
     views.editor.applyMode("split");
   } else if (action === shortcuts.ACTIONS.distractionFree) {
     toggleDistractionFree();
+  } else if (action === shortcuts.ACTIONS.chooseTemplate) {
+    if (!views.editor.focusTemplatePicker()) {
+      setStatus("Open an empty note to apply a template", "info");
+    }
   }
 });
 

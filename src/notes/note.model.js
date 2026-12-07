@@ -14,6 +14,8 @@ const {
 const NOTE_STATUSES = ["none", "active", "onHold", "completed", "dropped"];
 const NOTE_SHARES = ["private", "public"];
 const NOTE_DOCTYPES = ["markdown"];
+const TRASH_BOOK_ID = "trash";
+const TEMPLATE_BOOK_ID = "template";
 const BOOK_ID_PATTERN = "^(book:|trash$|template$)";
 const MAX_BODY_LENGTH = 1_048_576;
 
@@ -66,5 +68,7 @@ module.exports = {
   NOTE_DOCTYPES,
   NOTE_SHARES,
   NOTE_STATUSES,
+  TEMPLATE_BOOK_ID,
+  TRASH_BOOK_ID,
   validateNote,
 };

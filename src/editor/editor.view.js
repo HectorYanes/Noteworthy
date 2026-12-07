@@ -8,6 +8,7 @@
     const editorMode = global.noteworthyEditorMode;
     const appMenu = global.noteworthyAppMenu;
     const helpers = global.noteworthyNotes;
+    const templates = global.noteworthyTemplates;
     let lastField;
 
     function applyMode(mode, { persist = true } = {}) {
@@ -38,6 +39,13 @@
       renderMeta(note);
     }
 
+    function clear() {
+      elements.editorPanel.hidden = true;
+      elements.editorEmpty.hidden = false;
+      elements.noteTitle.value = "";
+      elements.noteBody.value = "";
+    }
+
     function read() {
       return { title: elements.noteTitle.value, body: elements.noteBody.value };
     }
@@ -54,6 +62,73 @@
       elements.noteCreated.textContent = helpers.formatDateTime(note.createdAt);
       elements.noteUpdated.textContent = helpers.formatDateTime(note.updatedAt);
       elements.statusSelect.dataset.status = note.status;
+      renderTrash(note, state);
+      renderTemplates(note, state);
+    }
+
+    function renderTrash(note, state) {
+      const trashed = note.bookId === "trash";
+      elements.deleteNote.textContent = trashed ? "Delete Permanently" : "Move to Trash";
+      elements.restoreNote.hidden = !trashed;
+      elements.restoreBook.hidden = !trashed;
+      if (!trashed) {
+        return;
+      }
+      if (elements.restoreBook.options.length !== state.notebooks.length) {
+        elements.restoreBook.replaceChildren(
+          ...state.notebooks.map((item) => {
+            const option = document.createElement("option");
+            option.value = item._id;
+            option.textContent = item.name;
+            return option;
+          }),
+        );
+      }
+      if (!elements.restoreBook.value) {
+        elements.restoreBook.value = state.notebooks[0]?._id ?? "book:inbox";
+      }
+    }
+
+    function renderTemplates(note, state) {
+      const templateNotes = state.allNotes.filter((item) => item.bookId === "template");
+      const isTemplate = note.bookId === "template";
+      elements.newFromTemplate.hidden = !isTemplate;
+
+      const canApply =
+        !isTemplate &&
+        note.bookId !== "trash" &&
+        String(note.body ?? "") === "" &&
+        templateNotes.length > 0;
+      elements.templateSelect.hidden = !canApply;
+      elements.applyTemplate.hidden = !canApply;
+      if (!canApply) {
+        return;
+      }
+
+      const ordered = templates.orderTemplates(
+        templateNotes,
+        templates.readRecent(localStorage),
+      );
+      const ids = ordered.map((item) => item._id).join(",");
+      if (elements.templateSelect.dataset.ids !== ids) {
+        elements.templateSelect.replaceChildren(
+          ...ordered.map((item) => {
+            const option = document.createElement("option");
+            option.value = item._id;
+            option.textContent = item.title || "Untitled";
+            return option;
+          }),
+        );
+        elements.templateSelect.dataset.ids = ids;
+      }
+    }
+
+    function focusTemplatePicker() {
+      if (elements.templateSelect.hidden) {
+        return false;
+      }
+      elements.templateSelect.focus();
+      return true;
     }
 
     function field() {
@@ -99,6 +174,21 @@
     elements.statusSelect.addEventListener("change", () => {
       actions.changeStatus().catch(reportError);
     });
+    elements.deleteNote.addEventListener("click", () => {
+      actions.deleteNote().catch(reportError);
+    });
+    elements.restoreNote.addEventListener("click", () => {
+      actions.restoreNote().catch(reportError);
+    });
+    elements.applyTemplate.addEventListener("click", () => {
+      actions.applyTemplate().catch(reportError);
+    });
+    elements.newFromTemplate.addEventListener("click", () => {
+      const state = store.get();
+      if (state.selectedNote) {
+        actions.createNoteFromTemplate(state.selectedNote._id).catch(reportError);
+      }
+    });
     elements.noteTitle.addEventListener("input", () => {
       actions.scheduleSave();
     });
@@ -113,8 +203,10 @@
 
     return {
       applyMode,
+      clear,
       exec,
       field,
+      focusTemplatePicker,
       formatSelection,
       populate,
       read,

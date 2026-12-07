@@ -5,6 +5,7 @@
     toggleMode: "toggle-mode",
     split: "split",
     distractionFree: "distraction-free",
+    chooseTemplate: "choose-template",
   };
 
   function resolveShortcut(input, { isMac = false } = {}) {
@@ -27,6 +28,9 @@
     }
     if (key === "p") {
       return ACTIONS.split;
+    }
+    if (key === "t") {
+      return ACTIONS.chooseTemplate;
     }
     return null;
   }

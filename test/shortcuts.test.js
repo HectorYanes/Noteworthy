@@ -32,6 +32,20 @@ test("requires shift for distraction-free and ignores alt", () => {
   );
 });
 
+test("maps the template picker to the platform modifier", () => {
+  assert.equal(resolveShortcut({ key: "t", metaKey: true }, { isMac: true }), ACTIONS.chooseTemplate);
+  assert.equal(
+    resolveShortcut({ key: "t", ctrlKey: true }, { isMac: false }),
+    ACTIONS.chooseTemplate,
+  );
+  assert.equal(resolveShortcut({ key: "t", ctrlKey: true }, { isMac: true }), null);
+  assert.equal(resolveShortcut({ key: "t", metaKey: true }, { isMac: false }), null);
+  assert.equal(
+    resolveShortcut({ key: "t", ctrlKey: true, shiftKey: true }, { isMac: false }),
+    null,
+  );
+});
+
 test("ignores plain keys and missing input", () => {
   assert.equal(resolveShortcut({ key: "e" }, { isMac: false }), null);
   assert.equal(resolveShortcut({ key: "p" }, { isMac: true }), null);

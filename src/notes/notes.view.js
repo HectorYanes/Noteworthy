@@ -1,9 +1,31 @@
 (function (global) {
   "use strict";
 
+  function emptyListMessage(filter, query) {
+    const trimmed = String(query ?? "").trim();
+    if (trimmed) {
+      return `No notes match \u201c${trimmed}\u201d.`;
+    }
+    switch (filter?.kind) {
+      case "trash":
+        return "Trash is empty.";
+      case "template":
+        return "No templates yet. Create one with the + button.";
+      case "book":
+        return "This notebook is empty.";
+      case "status":
+        return "No notes have this status.";
+      case "tag":
+        return "No notes use this tag.";
+      default:
+        return "Nothing here yet.";
+    }
+  }
+
   function mount(context) {
     const { elements, store, actions, reportError } = context;
     const { element } = global.noteworthyDom;
+    const icons = global.noteworthyIcons;
     const helpers = global.noteworthyNotes;
 
     function statusItems() {
@@ -15,7 +37,7 @@
       return helpers
         .filterNotes(state.allNotes, {
           query: state.query,
-          bookId: state.filter.kind === "book" ? state.filter.value : undefined,
+          bookId: helpers.bookIdForFilter(state.filter),
           status: state.filter.kind === "status" ? state.filter.value : undefined,
           tagId: state.filter.kind === "tag" ? state.filter.value : undefined,
         })
@@ -27,6 +49,12 @@
       if (state.filter.kind === "book") {
         const book = state.notebooks.find((item) => item._id === state.filter.value);
         return book ? book.name : "Notebook";
+      }
+      if (state.filter.kind === "trash") {
+        return "Trash";
+      }
+      if (state.filter.kind === "template") {
+        return "Note Templates";
       }
       if (state.filter.kind === "status") {
         const status = statusItems().find((item) => item.value === state.filter.value);
@@ -44,6 +72,15 @@
       const notes = visibleNotes();
       elements.notebookTitle.textContent = filterLabel();
       elements.noteCount.textContent = String(notes.length);
+      elements.emptyTrash.hidden = !(state.filter.kind === "trash" && notes.length > 0);
+
+      if (notes.length === 0) {
+        const empty = document.createElement("li");
+        empty.className = "note-list-empty";
+        empty.textContent = emptyListMessage(state.filter, state.query);
+        elements.notes.replaceChildren(empty);
+        return;
+      }
 
       elements.notes.replaceChildren(
         ...notes.map((note) => {
@@ -77,7 +114,13 @@
           }
 
           if (note.pinned) {
-            meta.append(element("span", { className: "note-pin", text: "Pinned" }));
+            const pin = element("span", {
+              className: "note-pin",
+              title: "Pinned",
+              attrs: { role: "img", "aria-label": "Pinned" },
+            });
+            pin.append(icons.icon("pin"));
+            meta.append(pin);
           }
 
           button.append(meta);
@@ -94,14 +137,18 @@
       store.set({ query: elements.noteSearch.value });
       render();
     });
+    elements.newNote.replaceChildren(icons.icon("plus"));
     elements.newNote.addEventListener("click", () => {
       actions.createNote().catch(reportError);
+    });
+    elements.emptyTrash.addEventListener("click", () => {
+      actions.emptyTrash().catch(reportError);
     });
 
     return { render };
   }
 
-  const api = { mount };
+  const api = { emptyListMessage, mount };
 
   if (typeof module !== "undefined" && module.exports) {
     module.exports = api;

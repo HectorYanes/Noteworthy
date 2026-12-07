@@ -16,6 +16,7 @@ const apis = {
   notes: require("../../src/notes/notes.api"),
   notebooks: require("../../src/notebooks/notebooks.api"),
   tags: require("../../src/tags/tags.api"),
+  templates: require("../../src/templates/templates.api"),
   transfer: require("../../src/transfer/transfer.api"),
 };
 

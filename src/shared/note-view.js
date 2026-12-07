@@ -2,6 +2,7 @@
   "use strict";
 
   const STATUSES = ["none", "active", "onHold", "completed", "dropped"];
+  const PSEUDO_BOOK_IDS = ["trash", "template"];
 
   function stripInline(text) {
     return text
@@ -88,9 +89,30 @@
     );
   }
 
+  function isPseudoBookId(bookId) {
+    return PSEUDO_BOOK_IDS.includes(bookId);
+  }
+
+  function bookIdForFilter(filter) {
+    if (!filter) {
+      return undefined;
+    }
+    if (filter.kind === "book") {
+      return filter.value;
+    }
+    if (filter.kind === "trash" || filter.kind === "template") {
+      return filter.kind;
+    }
+    return undefined;
+  }
+
   function filterNotes(notes, { query, bookId, status, tagId } = {}) {
     return (notes ?? []).filter((note) => {
-      if (bookId && note.bookId !== bookId) {
+      if (bookId) {
+        if (note.bookId !== bookId) {
+          return false;
+        }
+      } else if (isPseudoBookId(note.bookId)) {
         return false;
       }
       if (status && note.status !== status) {
@@ -139,6 +161,7 @@
 
   const api = {
     STATUSES,
+    bookIdForFilter,
     compareNotes,
     countByBook,
     countByStatus,
@@ -146,6 +169,7 @@
     excerpt,
     filterNotes,
     formatDateTime,
+    isPseudoBookId,
     matchesQuery,
     relativeTime,
   };

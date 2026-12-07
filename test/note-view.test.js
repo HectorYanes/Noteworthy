@@ -2,6 +2,7 @@ const assert = require("node:assert/strict");
 const test = require("node:test");
 
 const {
+  bookIdForFilter,
   compareNotes,
   countByBook,
   countByStatus,
@@ -9,6 +10,7 @@ const {
   excerpt,
   filterNotes,
   formatDateTime,
+  isPseudoBookId,
   matchesQuery,
   relativeTime,
 } = require("../src/shared/note-view");
@@ -97,6 +99,38 @@ test("filters notes by query, book, status, and tag", () => {
     ["note:b"],
   );
   assert.equal(filterNotes(notes, {}).length, 3);
+});
+
+test("resolves the pseudo-notebook behind a special filter", () => {
+  assert.equal(bookIdForFilter({ kind: "book", value: "book:work" }), "book:work");
+  assert.equal(bookIdForFilter({ kind: "trash", value: undefined }), "trash");
+  assert.equal(bookIdForFilter({ kind: "template", value: undefined }), "template");
+  assert.equal(bookIdForFilter({ kind: "all", value: undefined }), undefined);
+  assert.equal(bookIdForFilter(undefined), undefined);
+});
+
+test("excludes pseudo-notebooks from ordinary filters", () => {
+  const notes = [
+    note({ _id: "note:real", bookId: "book:inbox" }),
+    note({ _id: "note:trashed", bookId: "trash" }),
+    note({ _id: "note:template", bookId: "template" }),
+  ];
+
+  assert.deepEqual(
+    filterNotes(notes, {}).map((item) => item._id),
+    ["note:real"],
+  );
+  assert.deepEqual(
+    filterNotes(notes, { bookId: "trash" }).map((item) => item._id),
+    ["note:trashed"],
+  );
+  assert.deepEqual(
+    filterNotes(notes, { bookId: "template" }).map((item) => item._id),
+    ["note:template"],
+  );
+  assert.equal(isPseudoBookId("trash"), true);
+  assert.equal(isPseudoBookId("template"), true);
+  assert.equal(isPseudoBookId("book:inbox"), false);
 });
 
 test("sorts pinned notes first, then most recently updated", () => {

@@ -4,11 +4,13 @@ const { app, BrowserWindow, dialog, ipcMain, Menu } = require("electron");
 const { DocumentStore } = require("../shared/document-store");
 const { NotesService } = require("../notes/notes.service");
 const { TagsService } = require("../tags/tags.service");
+const { TemplatesService } = require("../templates/templates.service");
 const { NotebooksService } = require("../notebooks/notebooks.service");
 const { NotesRepository } = require("../notes/notes.repository");
 const { NotebooksRepository } = require("../notebooks/notebooks.repository");
 const { TagsRepository } = require("../tags/tags.repository");
 const { registerDocumentHandlers } = require("../notes/notes.ipc");
+const { registerTemplateHandlers } = require("../templates/templates.ipc");
 const { registerTransferHandlers } = require("../transfer/transfer.ipc");
 const { createPrinter } = require("../transfer/print.adapter");
 const { CommandRegistry } = require("../plugins/commands");
@@ -49,8 +51,14 @@ async function openShell() {
   const service = new NotesService({ notes: notesRepository });
   const notebooksService = new NotebooksService({ notebooks: notebooksRepository });
   const tagsService = new TagsService({ notes: notesRepository, tags: tagsRepository });
+  const templatesService = new TemplatesService({
+    notesService: service,
+    tagsService,
+    notebooksService,
+  });
   notebooksService.ensureDefaultNotebook();
   registerDocumentHandlers({ ipcMain, service, tagsService, notebooksService });
+  registerTemplateHandlers({ ipcMain, templatesService });
   registerTransferHandlers({
     ipcMain,
     service,

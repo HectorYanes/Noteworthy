@@ -26,6 +26,19 @@ class NotebooksService {
           (left.order ?? 0) - (right.order ?? 0) || left.name.localeCompare(right.name),
       );
   }
+
+  defaultBookId() {
+    const inbox = this.notebooks.get("book:inbox");
+    return inbox ? inbox._id : this.ensureDefaultNotebook()._id;
+  }
+
+  resolveBookId(name) {
+    if (!name) {
+      return this.defaultBookId();
+    }
+    const book = this.notebooks.all().find((item) => item.name === String(name));
+    return book ? book._id : this.defaultBookId();
+  }
 }
 
 module.exports = { NotebooksService };

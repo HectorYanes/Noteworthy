@@ -82,6 +82,7 @@ Main process, observed by literal search of `main/index.js`, 2026-12-02 (static,
 - Local HTTP API routes (`s = new Router()`), all behind Basic auth: `GET /` returns `{ version, ok: true }`; `GET /notes` (query `keyword`, `includeDocs`) and `POST /notes` (rejects updating an official template with 403 `Updating an official template is not allowed`); `GET|POST|DELETE /note/:docId` (also the escaped `\::` variant); `GET|POST|DELETE /book/:docId`; `GET|POST|DELETE /tag/:docId`; `GET|POST|DELETE /file/:docId`; `GET|POST /books`; `GET|POST /tags`; `GET|POST /files`; `GET /templates` (query `keyword`); `GET /_changes` with CouchDB-style `descending`, `since`, `limit`, `conflicts`, `include_docs`, `attachments` query parameters, served from `dataStore.localPouch.changes`.
 - Secrets: `@napi-rs/keyring` stores the access key id and secret; the code logs `Reading access key from keyring` and migrates an existing key from `safeStorage` to the system keyring.
 - The `account`, `billing`, `session`, `notes`, `books`, `tags`, `appstore`, `search`, and `templates` paths found in `main/index.js` are client-side HTTP routes to the Inkdrop service, not local server routes.
+- Trash and Templates were investigated separately on 2026-12-06; the ledger lives in `odd/tasks/templates-and-trash.md`.
 
 ## Unknowns
 
