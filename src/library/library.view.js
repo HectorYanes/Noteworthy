@@ -17,8 +17,12 @@
     const notebookIcon = global.noteworthyNotebookIcon;
     const dialogState = { mode: "create", id: undefined };
 
-    function makeSidebarItem(label, count, iconName) {
-      const button = element("button", { className: "sidebar-item", type: "button" });
+    function makeSidebarItem(label, count, { iconName, isActive = false } = {}) {
+      const button = element("button", {
+        className: isActive ? "sidebar-item active" : "sidebar-item",
+        type: "button",
+        attrs: helpers.selectionAttributes(isActive),
+      });
       if (iconName) {
         button.append(icons.icon(iconName));
       }
@@ -51,16 +55,17 @@
       const row = element("div", { className: "notebook-row" });
       row.style.setProperty("--notebook-depth", String(depth));
 
+      const active = isActiveFilter("book", book._id);
       const button = element("button", {
-        className: "sidebar-item notebook-item",
+        className: active ? "sidebar-item notebook-item active" : "sidebar-item notebook-item",
         type: "button",
+        attrs: helpers.selectionAttributes(active),
       });
       button.append(
         notebookGlyph(book),
         element("span", { className: "sidebar-label", text: book.name }),
         element("span", { className: "sidebar-count", text: String(count) }),
       );
-      button.classList.toggle("active", isActiveFilter("book", book._id));
       button.addEventListener("click", () => {
         actions.selectFilter("book", book._id).catch(reportError);
       });
@@ -81,6 +86,14 @@
 
       row.append(button, settings);
       return row;
+    }
+
+    function markCurrent(node, isActive) {
+      if (isActive) {
+        node.setAttribute("aria-current", "true");
+      } else {
+        node.removeAttribute("aria-current");
+      }
     }
 
     function isActiveFilter(kind, value) {
@@ -183,6 +196,9 @@
       const byTag = helpers.countByTag(state.allNotes);
 
       elements.allNotes.classList.toggle("active", state.filter.kind === "all");
+      markCurrent(elements.allNotes, state.filter.kind === "all");
+      markCurrent(elements.trash, state.filter.kind === "trash");
+      markCurrent(elements.templates, state.filter.kind === "template");
       elements.allNotesCount.textContent = String(
         state.allNotes.filter((note) => !helpers.isPseudoBookId(note.bookId)).length,
       );
@@ -197,9 +213,10 @@
 
       elements.statusList.replaceChildren(
         ...STATUS_ITEMS.map((status) => {
-          const button = makeSidebarItem(status.label, byStatus[status.value] ?? 0);
+          const button = makeSidebarItem(status.label, byStatus[status.value] ?? 0, {
+            isActive: isActiveFilter("status", status.value),
+          });
           button.dataset.status = status.value;
-          button.classList.toggle("active", isActiveFilter("status", status.value));
           button.addEventListener("click", () => {
             actions.selectFilter("status", status.value).catch(reportError);
           });
@@ -209,8 +226,10 @@
 
       elements.tagList.replaceChildren(
         ...state.tags.map((tag) => {
-          const button = makeSidebarItem(tag.name, byTag[tag._id] ?? 0, "hash");
-          button.classList.toggle("active", isActiveFilter("tag", tag._id));
+          const button = makeSidebarItem(tag.name, byTag[tag._id] ?? 0, {
+            iconName: "hash",
+            isActive: isActiveFilter("tag", tag._id),
+          });
           button.addEventListener("click", () => {
             actions.selectFilter("tag", tag._id).catch(reportError);
           });

@@ -107,6 +107,7 @@
           <input id="note-search" type="search" placeholder="Search" aria-label="Search notes" />
         </header>
         <ul id="notes"></ul>
+        <p id="list-status" class="sr-only" role="status"></p>
       </section>
 
       <main class="editor">
@@ -172,7 +173,13 @@
             </select>
           </div>
           <div id="split-view" class="split" data-mode="split">
-            <textarea id="note-body" class="note-body" spellcheck="false" placeholder="Write in Markdown..."></textarea>
+            <textarea
+            id="note-body"
+            class="note-body"
+            spellcheck="false"
+            placeholder="Write in Markdown..."
+            aria-label="Note body"
+          ></textarea>
             <div id="preview" class="preview"></div>
           </div>
           <p id="status-line" class="status" role="status"></p>

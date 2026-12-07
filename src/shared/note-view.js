@@ -4,6 +4,10 @@
   const STATUSES = ["none", "active", "onHold", "completed", "dropped"];
   const PSEUDO_BOOK_IDS = ["trash", "template"];
 
+  function selectionAttributes(isActive) {
+    return isActive ? { "aria-current": "true" } : {};
+  }
+
   function stripInline(text) {
     return text
       .replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1")
@@ -198,6 +202,7 @@
     matchesQuery,
     relativeTime,
     searchNotes,
+    selectionAttributes,
   };
 
   if (typeof module !== "undefined" && module.exports) {

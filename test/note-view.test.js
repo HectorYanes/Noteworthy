@@ -14,7 +14,9 @@ const {
   matchesQuery,
   relativeTime,
   searchNotes,
+  selectionAttributes,
 } = require("../src/shared/note-view");
+const { listAnnouncement } = require("../src/notes/notes.view");
 
 const NOW = Date.parse("2026-12-02T12:00:00Z");
 
@@ -195,4 +197,23 @@ test("counts notes by book, status, and tag", () => {
     dropped: 0,
   });
   assert.deepEqual(countByTag(notes), { "tag:x": 2, "tag:y": 1 });
+});
+
+test("marks only the active row as current for assistive tech", () => {
+  assert.deepEqual(selectionAttributes(true), { "aria-current": "true" });
+  assert.deepEqual(selectionAttributes(false), {});
+  assert.deepEqual(selectionAttributes(undefined), {});
+});
+
+test("announces the visible note count or the reason the list is empty", () => {
+  assert.equal(listAnnouncement({ kind: "all" }, "", 12), "12 notes");
+  assert.equal(listAnnouncement({ kind: "all" }, "", 1), "1 note");
+  assert.equal(listAnnouncement({ kind: "all" }, "", 0), "Nothing here yet.");
+  assert.equal(listAnnouncement({ kind: "trash" }, "", 0), "Trash is empty.");
+  assert.equal(listAnnouncement({ kind: "book", value: "book:x" }, "", 0), "This notebook is empty.");
+  assert.equal(
+    listAnnouncement({ kind: "all" }, "milk", 0),
+    "No notes match \u201cmilk\u201d.",
+  );
+  assert.equal(listAnnouncement({ kind: "all" }, "milk", 2), "2 notes");
 });
