@@ -95,6 +95,31 @@ class NotesService {
   moveNotesToBook(ids = [], bookId) {
     return ids.map((id) => this.saveNote({ ...this.getNote(id), bookId }));
   }
+
+  duplicateNote(id) {
+    const note = this.getNote(id);
+    if (note.bookId === TRASH_BOOK_ID) {
+      throw new Error("Cannot duplicate a trashed note");
+    }
+
+    const now = this.now();
+    const title = String(note.title ?? "").trim();
+    return this.notes.put({
+      _id: this.notes.newId(),
+      bookId: note.bookId,
+      title: title === "" ? "Untitled (copy)" : `${title} (copy)`,
+      doctype: note.doctype ?? "markdown",
+      body: note.body ?? "",
+      updatedAt: now,
+      createdAt: now,
+      timestamp: now,
+      tags: [...(note.tags ?? [])],
+      pinned: false,
+      status: note.status ?? "none",
+      share: note.share ?? "private",
+      ...(note.sourceTemplateId ? { sourceTemplateId: note.sourceTemplateId } : {}),
+    });
+  }
 }
 
 module.exports = { NotesService };

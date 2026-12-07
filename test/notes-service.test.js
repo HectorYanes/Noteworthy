@@ -103,3 +103,48 @@ test("moves a note to another notebook and keeps its content", () => {
   assert.deepEqual(service.listNotes({ bookId: "book:work" }).map((item) => item._id), [note._id]);
   assert.deepEqual(service.listNotes({ bookId: "book:inbox" }), []);
 });
+
+test("duplicates a note with a new id, current timestamps, and a copy title", () => {
+  const { service, tick } = createService();
+  const original = service.createNote({
+    bookId: "book:work",
+    title: "Plan",
+    body: "Steps",
+    tags: ["tag:one"],
+    status: "active",
+  });
+  service.setPinned(original._id, true);
+  tick(2_000);
+
+  const copy = service.duplicateNote(original._id);
+
+  assert.notEqual(copy._id, original._id);
+  assert.match(copy._id, /^note:[0-9a-f-]{36}$/);
+  assert.equal(copy.title, "Plan (copy)");
+  assert.equal(copy.body, "Steps");
+  assert.deepEqual(copy.tags, ["tag:one"]);
+  assert.equal(copy.status, "active");
+  assert.equal(copy.bookId, "book:work");
+  assert.equal(copy.pinned, false);
+  assert.equal(copy.createdAt, 2_000);
+  assert.equal(copy.updatedAt, 2_000);
+  assert.match(copy._rev, /^1-/);
+  assert.notEqual(copy._rev, original._rev);
+  assert.equal(copy._conflicts, undefined);
+  assert.equal(service.listNotes({ bookId: "book:work" }).length, 2);
+});
+
+test("gives an untitled duplicate the Untitled (copy) title", () => {
+  const { service } = createService();
+  const original = service.createNote({ title: "" });
+
+  assert.equal(service.duplicateNote(original._id).title, "Untitled (copy)");
+});
+
+test("rejects duplicating a trashed note", () => {
+  const { service } = createService();
+  const note = service.createNote({ title: "Gone" });
+  service.trashNotes([note._id]);
+
+  assert.throws(() => service.duplicateNote(note._id), /Cannot duplicate a trashed note/);
+});

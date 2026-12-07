@@ -12,6 +12,7 @@ const CHANNELS = [
   "documents:create-notebook",
   "documents:update-notebook",
   "documents:delete-notebook",
+  "documents:duplicate-note",
   "documents:list-tags",
   "documents:add-tag",
   "documents:remove-tag",
@@ -46,6 +47,9 @@ function registerDocumentHandlers({ ipcMain, service, tagsService, notebooksServ
   );
   ipcMain.handle("documents:delete-notebook", (_event, { id } = {}) =>
     notebooksService.deleteNotebook(id),
+  );
+  ipcMain.handle("documents:duplicate-note", (_event, { id } = {}) =>
+    service.duplicateNote(id),
   );
   ipcMain.handle("documents:list-tags", () => tagsService.listTags());
   ipcMain.handle("documents:add-tag", (_event, { noteId, name }) =>

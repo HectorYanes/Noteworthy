@@ -29,6 +29,8 @@ test("file actions that need a note are disabled without a selection", () => {
   assert.equal(Boolean(withoutNote["export-markdown"].disabled), true);
   assert.equal(Boolean(withoutNote["export-pdf"].disabled), true);
   assert.equal(Boolean(withoutNote["print-note"].disabled), true);
+  assert.equal(Boolean(withoutNote["duplicate-note"].disabled), true);
+  assert.equal(Boolean(withNote["duplicate-note"].disabled), false);
   assert.equal(Boolean(withNote["export-markdown"].disabled), false);
   assert.equal(Boolean(withoutNote["new-note"].disabled), false);
 });

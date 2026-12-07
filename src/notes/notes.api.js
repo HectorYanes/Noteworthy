@@ -33,6 +33,9 @@
     moveNotesToBook(ids, bookId) {
       return bridge().moveNotesToBook(ids, bookId);
     },
+    duplicateNote(id) {
+      return bridge().duplicateNote(id);
+    },
   };
 
   if (typeof module !== "undefined" && module.exports) {
