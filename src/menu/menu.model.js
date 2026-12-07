@@ -84,6 +84,15 @@
     ];
 
     const navigate = [
+      {
+        id: "palette-notes",
+        label: "Toggle Palette",
+        shortcut: shortcutLabel(isMac, "k"),
+      },
+      { id: "palette-commands", label: "Run Command…" },
+      { id: "palette-notebooks", label: "Go to Notebook…" },
+      { id: "palette-tags", label: "Search Tags…" },
+      separator(),
       { id: "navigate-all", label: "All Notes", checked: filterKind === "all" },
     ];
     if (notebooks.length > 0) {

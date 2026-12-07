@@ -210,6 +210,25 @@
         </div>
       </form>
     </dialog>
+    <dialog id="palette-dialog" class="palette" aria-labelledby="palette-title">
+      <div class="palette-bar">
+        <span id="palette-title" class="palette-title">Notes</span>
+        <input
+          id="palette-input"
+          class="palette-input"
+          type="text"
+          role="combobox"
+          aria-expanded="true"
+          aria-controls="palette-results"
+          aria-autocomplete="list"
+          aria-labelledby="palette-title"
+          autocomplete="off"
+          spellcheck="false"
+        />
+      </div>
+      <ul id="palette-results" class="palette-results" role="listbox" aria-labelledby="palette-title"></ul>
+      <p id="palette-status" class="sr-only" role="status"></p>
+    </dialog>
     <script src="../shared/dom.js"></script>
     <script src="../shared/icons.js"></script>
     <script src="../shared/store.js"></script>
@@ -218,6 +237,7 @@
     <script src="../editor/editor-mode.js"></script>
     <script src="../shortcuts/shortcuts.js"></script>
     <script src="../menu/menu.model.js"></script>
+    <script src="../palette/palette.model.js"></script>
     <script src="../notes/notes.api.js"></script>
     <script src="../notebooks/notebooks.api.js"></script>
     <script src="../notebooks/notebook.icon.js"></script>
@@ -233,6 +253,7 @@
     <script src="../tags/tags.view.js"></script>
     <script src="../plugins/plugins.view.js"></script>
     <script src="../menu/menu.view.js"></script>
+    <script src="../palette/palette.view.js"></script>
     <script src="../transfer/transfer.view.js"></script>
     <script src="./renderer.js"></script>
   </body>

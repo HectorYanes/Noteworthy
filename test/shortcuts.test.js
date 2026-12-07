@@ -46,6 +46,18 @@ test("maps the template picker to the platform modifier", () => {
   );
 });
 
+test("maps the palette to the platform modifier", () => {
+  assert.equal(resolveShortcut({ key: "k", metaKey: true }, { isMac: true }), ACTIONS.palette);
+  assert.equal(resolveShortcut({ key: "K", metaKey: true }, { isMac: true }), ACTIONS.palette);
+  assert.equal(resolveShortcut({ key: "k", ctrlKey: true }, { isMac: false }), ACTIONS.palette);
+  assert.equal(resolveShortcut({ key: "k", ctrlKey: true }, { isMac: true }), null);
+  assert.equal(resolveShortcut({ key: "k", metaKey: true }, { isMac: false }), null);
+  assert.equal(
+    resolveShortcut({ key: "k", ctrlKey: true, shiftKey: true }, { isMac: false }),
+    null,
+  );
+});
+
 test("ignores plain keys and missing input", () => {
   assert.equal(resolveShortcut({ key: "e" }, { isMac: false }), null);
   assert.equal(resolveShortcut({ key: "p" }, { isMac: true }), null);

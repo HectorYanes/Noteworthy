@@ -106,6 +106,31 @@
     return undefined;
   }
 
+  function searchNotes(notes, { query, tags } = {}) {
+    const tagNames = new Map((tags ?? []).map((tag) => [tag._id, tag.name]));
+    const needle = String(query ?? "").trim().toLowerCase();
+
+    return (notes ?? []).filter((note) => {
+      if (isPseudoBookId(note.bookId)) {
+        return false;
+      }
+      if (!needle) {
+        return true;
+      }
+      if (
+        String(note?.title ?? "").toLowerCase().includes(needle) ||
+        String(note?.body ?? "").toLowerCase().includes(needle)
+      ) {
+        return true;
+      }
+      return (note?.tags ?? []).some((tagId) =>
+        String(tagNames.get(tagId) ?? "")
+          .toLowerCase()
+          .includes(needle),
+      );
+    });
+  }
+
   function filterNotes(notes, { query, bookId, status, tagId } = {}) {
     return (notes ?? []).filter((note) => {
       if (bookId) {
@@ -172,6 +197,7 @@
     isPseudoBookId,
     matchesQuery,
     relativeTime,
+    searchNotes,
   };
 
   if (typeof module !== "undefined" && module.exports) {

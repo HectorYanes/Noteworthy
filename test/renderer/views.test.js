@@ -6,6 +6,7 @@ const views = {
   library: require("../../src/library/library.view"),
   menu: require("../../src/menu/menu.view"),
   notes: require("../../src/notes/notes.view"),
+  palette: require("../../src/palette/palette.view"),
   plugins: require("../../src/plugins/plugins.view"),
   preview: require("../../src/preview/preview.view"),
   tags: require("../../src/tags/tags.view"),
