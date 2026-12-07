@@ -109,7 +109,10 @@
       if (!trashed) {
         return;
       }
-      if (elements.restoreBook.options.length !== state.notebooks.length) {
+      const signature = state.notebooks
+        .map((item) => `${item._id}:${item.name}`)
+        .join("|");
+      if (elements.restoreBook.dataset.signature !== signature) {
         elements.restoreBook.replaceChildren(
           ...state.notebooks.map((item) => {
             const option = document.createElement("option");
@@ -118,6 +121,7 @@
             return option;
           }),
         );
+        elements.restoreBook.dataset.signature = signature;
       }
       if (!elements.restoreBook.value) {
         elements.restoreBook.value = state.notebooks[0]?._id ?? "book:inbox";
