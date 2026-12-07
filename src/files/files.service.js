@@ -4,7 +4,7 @@ const { FILE_ID_PATTERN, fileUrl } = require("./file-url");
 const MAX_FILE_MESSAGE = `image exceeds ${MAX_FILE_LENGTH} bytes`;
 
 function base64ByteLength(data) {
-  const value = String(data ?? "");
+  const value = String(data ?? "").replace(/\s+/g, "");
   if (value === "") {
     return 0;
   }

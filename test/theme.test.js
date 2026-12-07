@@ -2,8 +2,30 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const test = require("node:test");
+const vm = require("node:vm");
 
-const { THEME_MODES, normalizeThemeMode, resolveTheme } = require("../src/theme/theme");
+const theme = require("../src/theme/theme");
+const preferences = require("../src/shared/preferences");
+const { THEME_MODES, normalizeThemeMode, resolveTheme } = theme;
+
+const BOOT_SOURCE = fs.readFileSync(
+  path.join(__dirname, "..", "src", "theme", "theme.boot.js"),
+  "utf8",
+);
+
+function runBoot({ stored = null, systemDark = false, api = { theme, preferences } } = {}) {
+  const dataset = {};
+  vm.runInNewContext(BOOT_SOURCE, {
+    window: {
+      noteworthyTheme: api.theme,
+      noteworthyPreferences: api.preferences,
+      matchMedia: () => ({ matches: systemDark }),
+    },
+    localStorage: { getItem: () => stored },
+    document: { documentElement: { dataset } },
+  });
+  return dataset;
+}
 
 test("normalizes unknown theme modes to system", () => {
   assert.deepEqual(THEME_MODES, ["system", "light", "dark"]);
@@ -23,6 +45,21 @@ test("follows the system preference in system mode", () => {
   assert.equal(resolveTheme("system", true), "dark");
   assert.equal(resolveTheme("system", false), "light");
   assert.equal(resolveTheme(undefined, true), "dark");
+});
+
+test("the bootstrap applies the stored mode against the system preference", () => {
+  assert.equal(runBoot({ stored: "dark", systemDark: false }).theme, "dark");
+  assert.equal(runBoot({ stored: "light", systemDark: true }).theme, "light");
+
+  const followed = runBoot({ stored: null, systemDark: true });
+  assert.equal(followed.theme, "dark");
+  assert.equal(followed.themeMode, "system");
+});
+
+test("the bootstrap falls back to light when the theme api is missing", () => {
+  const dataset = runBoot({ stored: "dark", systemDark: true, api: {} });
+  assert.equal(dataset.theme, "light");
+  assert.equal(dataset.themeMode, "system");
 });
 
 test("applies the theme before the stylesheet loads", () => {

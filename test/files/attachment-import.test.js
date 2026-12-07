@@ -9,6 +9,18 @@ const {
 
 const FILE_URL = "noteworthy-file:///file:8f2c7a1e-4b3d-4c5a-9e6f-1a2b3c4d5e6f";
 
+test("refuses sources that are absolute or climb out of the folder", () => {
+  const body = [
+    "![abs](/etc/private.png)",
+    "![up](../../private.png)",
+    "![win](..\\..\\private.png)",
+    "![drive](C:\\pics\\private.png)",
+    "![ok](pics/private.png)",
+  ].join("\n");
+
+  assert.deepEqual(imageSources(body), ["pics/private.png"]);
+});
+
 test("collects only relative sources, once each", () => {
   const body = [
     "![cat](cat.png)",

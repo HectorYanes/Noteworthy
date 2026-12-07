@@ -3,7 +3,7 @@ const test = require("node:test");
 
 const { DocumentStore } = require("../../src/shared/document-store");
 const { FilesRepository } = require("../../src/files/files.repository");
-const { FilesService } = require("../../src/files/files.service");
+const { FilesService, base64ByteLength } = require("../../src/files/files.service");
 
 const PNG = "iVBORw0KGgo=";
 
@@ -57,4 +57,27 @@ test("reads nothing for malformed, uppercase, or unknown ids", () => {
   assert.equal(service.readImage("note:8f2c7a1e-4b3d-4c5a-9e6f-1a2b3c4d5e6f"), null);
   assert.equal(service.readImage(undefined), null);
   assert.equal(service.readImage("file:8f2c7a1e-4b3d-4c5a-9e6f-1a2b3c4d5e6f"), null);
+});
+
+test("measures decoded bytes from padding and ignores whitespace", () => {
+  assert.equal(base64ByteLength(""), 0);
+  assert.equal(base64ByteLength("AA=="), 1);
+  assert.equal(base64ByteLength("AAA="), 2);
+  assert.equal(base64ByteLength("AAAA"), 3);
+  assert.equal(base64ByteLength("AAAA\nAAAA"), 6, "line breaks do not count as payload");
+});
+
+test("accepts a payload exactly at the cap and refuses one byte more", () => {
+  const { service } = createFilesService();
+  const atCap = "A".repeat(13_981_014) + "==";
+  assert.equal(base64ByteLength(atCap), 10_485_760);
+  const saved = service.saveImage({ name: "at-cap.png", contentType: "image/png", data: atCap });
+  assert.equal(saved.contentLength, 10_485_760);
+
+  const oneOver = "A".repeat(13_981_015) + "=";
+  assert.equal(base64ByteLength(oneOver), 10_485_761);
+  assert.throws(
+    () => service.saveImage({ name: "over.png", contentType: "image/png", data: oneOver }),
+    /10485760/,
+  );
 });

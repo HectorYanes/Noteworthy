@@ -236,3 +236,14 @@ test("imports html images into storage as well", async () => {
   const [note] = await harness.invoke("transfer:import-html", { bookId: "book:inbox" });
   assert.match(note.body, /!\[a gif\]\(noteworthy-file:\/\/\/file:[0-9a-f-]{36}\)/);
 });
+
+test("never reads an image from outside the imported file's folder", async () => {
+  const harness = createHarness();
+  harness.files.set("/secret.png", Buffer.from("iVBORw0KGgo=", "base64"));
+  harness.files.set("/docs/note.md", "Note\n\n![leak](../../secret.png)\n");
+  harness.dialogResults.push({ canceled: false, filePaths: ["/docs/note.md"] });
+
+  const [note] = await harness.invoke("transfer:import-markdown", { bookId: "book:inbox" });
+  assert.match(note.body, /!\[leak\]\(\.\.\/\.\.\/secret\.png\)/);
+  assert.equal(note.body.includes("noteworthy-file"), false);
+});

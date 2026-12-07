@@ -11,13 +11,14 @@ const CONTENT_TYPES = {
 };
 
 function isRelativeSource(source) {
-  if (/^https:\/\//i.test(source)) {
-    return false;
-  }
   if (/^[a-z][a-z0-9+.-]*:/i.test(source)) {
     return false;
   }
-  return true;
+  const normalized = source.replace(/\\/g, "/");
+  if (normalized.startsWith("/")) {
+    return false;
+  }
+  return !normalized.split("/").includes("..");
 }
 
 function extensionOf(source) {
@@ -42,9 +43,8 @@ function imageSources(body) {
 }
 
 function applyImageUrls(body, urls) {
-  const lookup = urls instanceof Map ? (source) => urls.get(source) : (source) => urls[source];
   return String(body ?? "").replace(IMAGE_PATTERN, (match, alt, source) => {
-    const url = lookup(source);
+    const url = urls.get(source);
     return url ? `![${alt}](${url})` : match;
   });
 }
