@@ -13,6 +13,7 @@ const {
   isPseudoBookId,
   matchesQuery,
   relativeTime,
+  searchNotes,
 } = require("../src/shared/note-view");
 
 const NOW = Date.parse("2026-12-02T12:00:00Z");
@@ -131,6 +132,39 @@ test("excludes pseudo-notebooks from ordinary filters", () => {
   assert.equal(isPseudoBookId("trash"), true);
   assert.equal(isPseudoBookId("template"), true);
   assert.equal(isPseudoBookId("book:inbox"), false);
+});
+
+test("searches every live note globally, including tag names", () => {
+  const tags = [
+    { _id: "tag:x", name: "urgent" },
+    { _id: "tag:y", name: "archive" },
+  ];
+  const notes = [
+    note({ _id: "note:a", bookId: "book:inbox", title: "Groceries", body: "milk" }),
+    note({ _id: "note:b", bookId: "book:work", title: "Beta", body: "alpha too" }),
+    note({ _id: "note:c", bookId: "book:work", title: "Gamma", tags: ["tag:x"] }),
+    note({ _id: "note:d", bookId: "trash", title: "urgent trash" }),
+    note({ _id: "note:e", bookId: "template", title: "urgent template" }),
+  ];
+
+  assert.deepEqual(
+    searchNotes(notes, { query: "alpha", tags }).map((item) => item._id),
+    ["note:b"],
+  );
+  assert.deepEqual(
+    searchNotes(notes, { query: "URGENT", tags }).map((item) => item._id),
+    ["note:c"],
+  );
+  assert.deepEqual(
+    searchNotes(notes, { query: "milk", tags }).map((item) => item._id),
+    ["note:a"],
+  );
+  assert.deepEqual(searchNotes(notes, { query: "bread", tags }), []);
+  assert.deepEqual(
+    searchNotes(notes, { query: "", tags }).map((item) => item._id),
+    ["note:a", "note:b", "note:c"],
+  );
+  assert.deepEqual(searchNotes(notes, { query: "archive", tags }), []);
 });
 
 test("sorts pinned notes first, then most recently updated", () => {
