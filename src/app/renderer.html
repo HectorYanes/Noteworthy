@@ -69,7 +69,16 @@
           </section>
 
           <section class="sidebar-section">
-            <h2 class="sidebar-heading">Notebooks</h2>
+            <div class="sidebar-heading-row">
+              <h2 class="sidebar-heading">Notebooks</h2>
+              <button
+                id="new-notebook"
+                type="button"
+                class="icon-button notebook-add"
+                title="New notebook"
+                aria-label="New notebook"
+              >+</button>
+            </div>
             <div id="notebooks" class="sidebar-list"></div>
           </section>
 
@@ -177,6 +186,30 @@
         <button type="submit" class="info-dialog-close">Close</button>
       </form>
     </dialog>
+    <dialog id="notebook-dialog" class="info-dialog notebook-dialog">
+      <h2 id="notebook-dialog-title" class="info-dialog-title">New Notebook</h2>
+      <form id="notebook-form" class="notebook-form">
+        <label class="field">
+          <span class="field-label">Name</span>
+          <input id="notebook-name" type="text" maxlength="64" autocomplete="off" required />
+        </label>
+        <label class="field">
+          <span class="field-label">Parent</span>
+          <select id="notebook-parent"></select>
+        </label>
+        <label class="field">
+          <span class="field-label">Icon</span>
+          <select id="notebook-icon"></select>
+        </label>
+        <p id="notebook-error" class="dialog-error" role="alert" hidden></p>
+        <div class="dialog-actions">
+          <button id="notebook-delete" type="button" class="text-button danger" hidden>Delete</button>
+          <span class="dialog-spacer"></span>
+          <button id="notebook-cancel" type="button" class="text-button">Cancel</button>
+          <button type="submit" class="text-button primary">Save</button>
+        </div>
+      </form>
+    </dialog>
     <script src="../shared/dom.js"></script>
     <script src="../shared/icons.js"></script>
     <script src="../shared/store.js"></script>
@@ -187,6 +220,8 @@
     <script src="../menu/menu.model.js"></script>
     <script src="../notes/notes.api.js"></script>
     <script src="../notebooks/notebooks.api.js"></script>
+    <script src="../notebooks/notebook.icon.js"></script>
+    <script src="../notebooks/notebook.tree.js"></script>
     <script src="../tags/tags.api.js"></script>
     <script src="../templates/recent.js"></script>
     <script src="../templates/templates.api.js"></script>
