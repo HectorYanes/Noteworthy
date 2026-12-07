@@ -49,7 +49,10 @@ async function openShell() {
   const notebooksRepository = new NotebooksRepository({ store });
   const tagsRepository = new TagsRepository({ store });
   const service = new NotesService({ notes: notesRepository });
-  const notebooksService = new NotebooksService({ notebooks: notebooksRepository });
+  const notebooksService = new NotebooksService({
+    notebooks: notebooksRepository,
+    notesService: service,
+  });
   const tagsService = new TagsService({ notes: notesRepository, tags: tagsRepository });
   const templatesService = new TemplatesService({
     notesService: service,
