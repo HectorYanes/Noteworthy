@@ -1,6 +1,11 @@
 (function (global) {
   "use strict";
 
+  const fileUrlApi =
+    typeof module !== "undefined" && module.exports
+      ? require("../files/file-url")
+      : global && global.noteworthyFileUrl;
+
   const ESCAPES = {
     "&": "&amp;",
     "<": "&lt;",
@@ -24,11 +29,32 @@
     return null;
   }
 
+  function safeImageSrc(url) {
+    const value = url.trim();
+    if (/^https:\/\//i.test(value)) {
+      return value;
+    }
+    if (fileUrlApi && fileUrlApi.fileIdFromUrl(value)) {
+      return value;
+    }
+    return null;
+  }
+
   function renderInline(text) {
     const codeSpans = [];
+    const literals = [];
     let html = escapeHtml(text).replace(/`([^`]+)`/g, (_match, code) => {
       codeSpans.push(`<code>${code}</code>`);
       return `\u0000${codeSpans.length - 1}\u0000`;
+    });
+
+    html = html.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (match, alt, src) => {
+      const safe = safeImageSrc(src);
+      if (!safe) {
+        literals.push(match);
+        return `\u0001${literals.length - 1}\u0001`;
+      }
+      return `<img src="${safe}" alt="${alt}">`;
     });
 
     html = html.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (match, label, href) => {
@@ -44,6 +70,7 @@
     html = html.replace(/\*([^*]+)\*/g, "<em>$1</em>");
     html = html.replace(/_([^_]+)_/g, "<em>$1</em>");
 
+    html = html.replace(/\u0001(\d+)\u0001/g, (_match, index) => literals[Number(index)]);
     return html.replace(/\u0000(\d+)\u0000/g, (_match, index) => codeSpans[Number(index)]);
   }
 

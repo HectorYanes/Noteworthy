@@ -85,3 +85,36 @@ test("exposes only window.markdown when loaded as a classic script", () => {
   assert.equal("renderMarkdown" in sandbox, false);
   assert.equal(typeof sandbox.window.markdown.renderMarkdown, "function");
 });
+
+test("renders images and does not let the link rule swallow them", () => {
+  const url = "noteworthy-file:///file:8f2c7a1e-4b3d-4c5a-9e6f-1a2b3c4d5e6f";
+  assert.equal(renderMarkdown(`![a cat](${url})`), `<p><img src="${url}" alt="a cat"></p>`);
+  assert.equal(
+    renderMarkdown(`![a cat](${url})`).includes("<a "),
+    false,
+    "the image rule runs before the link rule",
+  );
+  assert.equal(renderMarkdown("![](https://example.com/cat.png)"), '<p><img src="https://example.com/cat.png" alt=""></p>');
+});
+
+test("drops image sources outside the allowlist", () => {
+  assert.equal(
+    renderMarkdown("![x](javascript:alert)"),
+    "<p>![x](javascript:alert)</p>",
+    "an unsafe scheme is not turned into an img",
+  );
+  assert.equal(renderMarkdown("![x](data:image/png;base64,AAAA)"), "<p>![x](data:image/png;base64,AAAA)</p>");
+  assert.equal(renderMarkdown("![x](./local.png)"), "<p>![x](./local.png)</p>");
+});
+
+test("escapes image alt text", () => {
+  assert.equal(
+    renderMarkdown('![a "quoted" <b>](/x.png)'),
+    '<p>![a &quot;quoted&quot; &lt;b&gt;](/x.png)</p>',
+    "a rejected source keeps the escaped text",
+  );
+  assert.equal(
+    renderMarkdown('![a "quoted" <b>](https://example.com/x.png)'),
+    '<p><img src="https://example.com/x.png" alt="a &quot;quoted&quot; &lt;b&gt;"></p>',
+  );
+});
