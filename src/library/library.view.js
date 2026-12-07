@@ -13,6 +13,9 @@
     const { element } = global.noteworthyDom;
     const icons = global.noteworthyIcons;
     const helpers = global.noteworthyNotes;
+    const tree = global.noteworthyNotebookTree;
+    const notebookIcon = global.noteworthyNotebookIcon;
+    const dialogState = { mode: "create", id: undefined };
 
     function makeSidebarItem(label, count, iconName) {
       const button = element("button", { className: "sidebar-item", type: "button" });
@@ -26,9 +29,151 @@
       return button;
     }
 
+    function option(value, label) {
+      const node = document.createElement("option");
+      node.value = value;
+      node.textContent = label;
+      return node;
+    }
+
+    function capitalise(value) {
+      return value.charAt(0).toUpperCase() + value.slice(1);
+    }
+
+    function notebookGlyph(book) {
+      const span = element("span", { className: "sidebar-icon" });
+      // iconFor returns only an allow-listed constant, never raw stored markup.
+      span.innerHTML = notebookIcon.iconFor(book?.icon);
+      return span;
+    }
+
+    function notebookRow(book, depth, count) {
+      const row = element("div", { className: "notebook-row" });
+      row.style.setProperty("--notebook-depth", String(depth));
+
+      const button = element("button", {
+        className: "sidebar-item notebook-item",
+        type: "button",
+      });
+      button.append(
+        notebookGlyph(book),
+        element("span", { className: "sidebar-label", text: book.name }),
+        element("span", { className: "sidebar-count", text: String(count) }),
+      );
+      button.classList.toggle("active", isActiveFilter("book", book._id));
+      button.addEventListener("click", () => {
+        actions.selectFilter("book", book._id).catch(reportError);
+      });
+
+      const settings = element("button", {
+        className: "notebook-actions",
+        type: "button",
+        text: "\u22ef",
+        attrs: {
+          "aria-label": `Notebook settings: ${book.name}`,
+          title: "Notebook settings",
+        },
+      });
+      settings.addEventListener("click", (event) => {
+        event.stopPropagation();
+        openDialog(book._id);
+      });
+
+      row.append(button, settings);
+      return row;
+    }
+
     function isActiveFilter(kind, value) {
       const { filter } = store.get();
       return filter.kind === kind && filter.value === value;
+    }
+
+    function openDialog(id) {
+      const state = store.get();
+      const book = id ? state.notebooks.find((item) => item._id === id) : undefined;
+
+      dialogState.mode = book ? "edit" : "create";
+      dialogState.id = book?._id;
+
+      elements.notebookDialogTitle.textContent = book ? "Notebook Settings" : "New Notebook";
+      elements.notebookName.value = book?.name ?? "";
+      elements.notebookError.hidden = true;
+      elements.notebookError.textContent = "";
+      elements.notebookDelete.hidden = !book || book._id === "book:inbox";
+
+      const excluded = book
+        ? new Set([book._id, ...tree.descendantIds(state.notebooks, book._id)])
+        : new Set();
+      elements.notebookParent.replaceChildren(
+        option("", "No parent"),
+        ...state.notebooks
+          .filter((item) => !excluded.has(item._id))
+          .map((item) => option(item._id, item.name)),
+      );
+      elements.notebookParent.value = book?.parentBookId ?? "";
+
+      elements.notebookIcon.replaceChildren(
+        option("", "Default"),
+        ...notebookIcon.NOTEBOOK_ICON_NAMES.map((name) => option(name, capitalise(name))),
+      );
+      elements.notebookIcon.value = book?.icon ? notebookIcon.iconNameFor(book.icon) : "";
+
+      if (typeof elements.notebookDialog.showModal === "function") {
+        elements.notebookDialog.showModal();
+      }
+      elements.notebookName.focus();
+    }
+
+    function showDialogError(error) {
+      elements.notebookError.textContent = error?.message ?? String(error);
+      elements.notebookError.hidden = false;
+    }
+
+    async function saveNotebook(event) {
+      event.preventDefault();
+      const name = elements.notebookName.value;
+      const parentBookId = elements.notebookParent.value || null;
+      const iconName = elements.notebookIcon.value;
+      const icon = iconName ? notebookIcon.iconDocument(iconName) : null;
+
+      try {
+        if (dialogState.mode === "create") {
+          await actions.createNotebook({ name, parentBookId, icon });
+        } else {
+          await actions.updateNotebook(dialogState.id, { name, parentBookId, icon });
+        }
+      } catch (error) {
+        showDialogError(error);
+        return;
+      }
+      elements.notebookDialog.close();
+    }
+
+    async function deleteNotebook() {
+      if (dialogState.mode !== "edit") {
+        return;
+      }
+      const state = store.get();
+      const book = state.notebooks.find((item) => item._id === dialogState.id);
+      if (!book) {
+        return;
+      }
+
+      const noteCount = state.allNotes.filter((note) => note.bookId === book._id).length;
+      const message =
+        `Delete "${book.name}"? ${noteCount} note${noteCount === 1 ? "" : "s"} ` +
+        "move to Inbox and child notebooks move up one level.";
+      if (typeof window.confirm === "function" && !window.confirm(message)) {
+        return;
+      }
+
+      try {
+        await actions.deleteNotebook(book._id);
+      } catch (error) {
+        showDialogError(error);
+        return;
+      }
+      elements.notebookDialog.close();
     }
 
     function render() {
@@ -45,14 +190,9 @@
       elements.templates.classList.toggle("active", state.filter.kind === "template");
 
       elements.notebooks.replaceChildren(
-        ...state.notebooks.map((book) => {
-          const button = makeSidebarItem(book.name, byBook[book._id] ?? 0, "notebook");
-          button.classList.toggle("active", isActiveFilter("book", book._id));
-          button.addEventListener("click", () => {
-            actions.selectFilter("book", book._id).catch(reportError);
-          });
-          return button;
-        }),
+        ...tree
+          .buildNotebookTree(state.notebooks)
+          .map((row) => notebookRow(row.notebook, row.depth, byBook[row.notebook._id] ?? 0)),
       );
 
       elements.statusList.replaceChildren(
@@ -93,7 +233,12 @@
       actions.selectFilter("template", undefined).catch(reportError);
     });
 
-    return { render };
+    elements.newNotebook.addEventListener("click", () => openDialog());
+    elements.notebookCancel.addEventListener("click", () => elements.notebookDialog.close());
+    elements.notebookForm.addEventListener("submit", saveNotebook);
+    elements.notebookDelete.addEventListener("click", deleteNotebook);
+
+    return { openDialog, render };
   }
 
   const api = { STATUS_ITEMS, mount };

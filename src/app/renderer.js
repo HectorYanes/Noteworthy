@@ -20,6 +20,16 @@ const elements = {
   templates: document.getElementById("templates"),
   trash: document.getElementById("trash"),
   notebooks: document.getElementById("notebooks"),
+  newNotebook: document.getElementById("new-notebook"),
+  notebookDialog: document.getElementById("notebook-dialog"),
+  notebookDialogTitle: document.getElementById("notebook-dialog-title"),
+  notebookForm: document.getElementById("notebook-form"),
+  notebookName: document.getElementById("notebook-name"),
+  notebookParent: document.getElementById("notebook-parent"),
+  notebookIcon: document.getElementById("notebook-icon"),
+  notebookError: document.getElementById("notebook-error"),
+  notebookDelete: document.getElementById("notebook-delete"),
+  notebookCancel: document.getElementById("notebook-cancel"),
   statusList: document.getElementById("status-list"),
   tagList: document.getElementById("tag-list"),
   notes: document.getElementById("notes"),
@@ -358,6 +368,50 @@ async function refreshLibrary() {
   });
 }
 
+async function reloadNotebooks() {
+  store.set({ notebooks: await notebooksApi.listNotebooks() });
+  await refreshLibrary();
+  views.library.render();
+  views.notes.render();
+}
+
+async function createNotebook(options) {
+  await flushSave();
+  const book = await notebooksApi.createNotebook(options);
+  await reloadNotebooks();
+  return book;
+}
+
+async function updateNotebook(id, changes) {
+  await flushSave();
+  const book = await notebooksApi.updateNotebook(id, changes);
+  await reloadNotebooks();
+  return book;
+}
+
+async function deleteNotebook(id) {
+  await flushSave();
+  await notebooksApi.deleteNotebook(id);
+
+  const state = store.get();
+  if (state.filter.kind === "book" && state.filter.value === id) {
+    store.set({ filter: { kind: "book", value: "book:inbox" } });
+  }
+
+  await reloadNotebooks();
+
+  const current = store.get();
+  if (current.selectedNote) {
+    const refreshed = current.allNotes.find((note) => note._id === current.selectedNote._id);
+    if (refreshed) {
+      store.set({ selectedNote: refreshed });
+      views.editor.renderMeta(refreshed);
+    } else {
+      closeEditor();
+    }
+  }
+}
+
 async function importNotes(kind) {
   await flushSave();
   const state = store.get();
@@ -485,8 +539,10 @@ const actions = {
   changeStatus,
   createNote,
   createNoteFromTemplate,
+  createNotebook,
   currentThemeMode,
   deleteNote,
+  deleteNotebook,
   emptyTrash,
   exportNote,
   flushSave,
@@ -500,6 +556,7 @@ const actions = {
   scheduleSave,
   selectFilter,
   togglePin,
+  updateNotebook,
 };
 
 const context = { api, elements, store, isMac, reportError, setStatus, actions };

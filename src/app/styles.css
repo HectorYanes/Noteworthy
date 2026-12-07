@@ -10,6 +10,7 @@
   --accent: #2f6feb;
   --accent-soft: #e3ecff;
   --chip: #e6e6ec;
+  --danger: #c8443a;
   --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Cantarell,
     "DejaVu Sans", sans-serif;
   --font-mono: "JetBrains Mono", "Fira Code", "Noto Sans Mono", "DejaVu Sans Mono",
@@ -30,6 +31,7 @@
   --accent: #6b9bff;
   --accent-soft: #26314a;
   --chip: #2c2c34;
+  --danger: #ff7b70;
 }
 
 * {
@@ -414,6 +416,90 @@ select {
 
 .sidebar-item.active .sidebar-count {
   color: var(--accent);
+}
+
+/* Notebook tree */
+
+.sidebar-heading-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin: 0 0 6px;
+  padding: 0 6px 0 9px;
+}
+
+.sidebar-heading-row .sidebar-heading {
+  margin: 0;
+  padding: 0;
+}
+
+.notebook-add {
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  font-size: 14px;
+  line-height: 1;
+}
+
+.notebook-add:hover {
+  background: var(--panel-muted);
+}
+
+.notebook-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding-left: calc(var(--notebook-depth, 0) * 14px);
+}
+
+.notebook-row .notebook-item {
+  flex: 1;
+  min-width: 0;
+}
+
+.sidebar-icon {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  flex: none;
+  color: var(--muted);
+}
+
+.sidebar-icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.sidebar-item.active .sidebar-icon {
+  color: var(--accent);
+}
+
+.notebook-actions {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1;
+  opacity: 0;
+  transition:
+    opacity 0.12s ease,
+    background 0.12s ease;
+}
+
+.notebook-row:hover .notebook-actions,
+.notebook-actions:focus-visible {
+  opacity: 1;
+}
+
+.notebook-actions:hover {
+  background: var(--panel-muted);
+  color: var(--text);
 }
 
 /* Note list */
@@ -944,6 +1030,77 @@ button[aria-pressed="true"] {
 
 .info-dialog-close:hover {
   border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* Notebook dialog */
+
+.notebook-dialog .notebook-form {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  margin-top: 0;
+}
+
+.notebook-form .field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.notebook-form .field-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.notebook-form input,
+.notebook-form select {
+  width: 100%;
+  padding: 7px 9px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--panel-muted);
+  font-size: 13px;
+  outline: none;
+}
+
+.notebook-form input:focus,
+.notebook-form select:focus {
+  border-color: var(--accent);
+  background: var(--panel);
+}
+
+.notebook-form .dialog-error {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--danger);
+}
+
+.notebook-form .dialog-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.notebook-form .dialog-spacer {
+  flex: 1;
+}
+
+.notebook-form .text-button.danger {
+  color: var(--danger);
+}
+
+.notebook-form .text-button.danger:hover {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.notebook-form .text-button.primary {
   color: var(--accent);
 }
 
