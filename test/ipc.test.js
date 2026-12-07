@@ -49,6 +49,34 @@ test("serves notebooks and notes over the bridge", () => {
   );
 });
 
+test("creates, updates, and deletes notebooks over the bridge", () => {
+  const bridge = createBridge();
+  const work = bridge.invoke("documents:create-notebook", { name: "Work" });
+  assert.equal(work.name, "Work");
+
+  const nested = bridge.invoke("documents:create-notebook", {
+    name: "Nested",
+    parentBookId: work._id,
+  });
+  assert.equal(nested.parentBookId, work._id);
+
+  const renamed = bridge.invoke("documents:update-notebook", {
+    id: work._id,
+    changes: { name: "Office" },
+  });
+  assert.equal(renamed.name, "Office");
+
+  const note = bridge.invoke("documents:create-note", {
+    bookId: nested._id,
+    title: "Moved",
+  });
+  assert.deepEqual(bridge.invoke("documents:delete-notebook", { id: nested._id }), {
+    movedNotes: 1,
+    movedNotebooks: 0,
+  });
+  assert.equal(bridge.invoke("documents:get-note", note._id).bookId, "book:inbox");
+});
+
 test("saves edits, pin, and status over the bridge", () => {
   const bridge = createBridge();
   const note = bridge.invoke("documents:create-note", { title: "Task" });

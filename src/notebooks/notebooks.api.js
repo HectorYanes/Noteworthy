@@ -9,6 +9,15 @@
     listNotebooks() {
       return bridge().listNotebooks();
     },
+    createNotebook(options) {
+      return bridge().createNotebook(options);
+    },
+    updateNotebook(id, changes) {
+      return bridge().updateNotebook(id, changes);
+    },
+    deleteNotebook(id) {
+      return bridge().deleteNotebook(id);
+    },
   };
 
   if (typeof module !== "undefined" && module.exports) {

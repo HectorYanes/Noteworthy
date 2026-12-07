@@ -9,6 +9,9 @@ const CHANNELS = [
   "documents:trash-notes",
   "documents:empty-trash",
   "documents:move-notes-to-book",
+  "documents:create-notebook",
+  "documents:update-notebook",
+  "documents:delete-notebook",
   "documents:list-tags",
   "documents:add-tag",
   "documents:remove-tag",
@@ -34,6 +37,15 @@ function registerDocumentHandlers({ ipcMain, service, tagsService, notebooksServ
   ipcMain.handle("documents:empty-trash", () => service.emptyTrash());
   ipcMain.handle("documents:move-notes-to-book", (_event, { ids = [], bookId } = {}) =>
     service.moveNotesToBook(ids, bookId),
+  );
+  ipcMain.handle("documents:create-notebook", (_event, options = {}) =>
+    notebooksService.createNotebook(options),
+  );
+  ipcMain.handle("documents:update-notebook", (_event, { id, changes = {} } = {}) =>
+    notebooksService.updateNotebook(id, changes),
+  );
+  ipcMain.handle("documents:delete-notebook", (_event, { id } = {}) =>
+    notebooksService.deleteNotebook(id),
   );
   ipcMain.handle("documents:list-tags", () => tagsService.listTags());
   ipcMain.handle("documents:add-tag", (_event, { noteId, name }) =>
