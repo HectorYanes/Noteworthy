@@ -389,6 +389,22 @@ async function updateNotebook(id, changes) {
   return book;
 }
 
+async function moveNoteToBook(bookId) {
+  const state = store.get();
+  if (!state.selectedNote || !bookId) {
+    return;
+  }
+  if (state.selectedNote.bookId === bookId) {
+    return;
+  }
+
+  await flushSave();
+  const [moved] = await notesApi.moveNotesToBook([state.selectedNote._id], bookId);
+  store.set({ selectedNote: moved });
+  views.editor.renderMeta(moved);
+  await reloadNotebooks();
+}
+
 async function deleteNotebook(id) {
   await flushSave();
   await notebooksApi.deleteNotebook(id);
@@ -548,6 +564,7 @@ const actions = {
   flushSave,
   importNotes,
   listPlugins: () => views.plugins.list(),
+  moveNoteToBook,
   onBodyInput,
   openNote,
   removeTag,

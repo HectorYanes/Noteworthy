@@ -86,3 +86,20 @@ test("rejects operations on a missing note", () => {
   assert.throws(() => service.getNote("note:missing"), /Note not found/);
   assert.throws(() => service.setPinned("note:missing", true), /Note not found/);
 });
+
+test("moves a note to another notebook and keeps its content", () => {
+  const { service } = createService();
+  const note = service.createNote({ bookId: "book:inbox", title: "Move me", body: "Body" });
+  service.setStatus(note._id, "completed");
+  service.setPinned(note._id, true);
+
+  const [moved] = service.moveNotesToBook([note._id], "book:work");
+
+  assert.equal(moved.bookId, "book:work");
+  assert.equal(moved.title, "Move me");
+  assert.equal(moved.body, "Body");
+  assert.equal(moved.status, "completed");
+  assert.equal(moved.pinned, true);
+  assert.deepEqual(service.listNotes({ bookId: "book:work" }).map((item) => item._id), [note._id]);
+  assert.deepEqual(service.listNotes({ bookId: "book:inbox" }), []);
+});

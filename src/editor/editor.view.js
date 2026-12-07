@@ -2,6 +2,8 @@
   "use strict";
 
   const MODE_STORAGE_KEY = "noteworthy-editor-mode";
+  const TRASH_BOOK_ID = "trash";
+  const TEMPLATE_BOOK_ID = "template";
 
   function mount(context) {
     const { elements, store, actions, reportError } = context;
@@ -57,13 +59,46 @@
 
     function renderMeta(note) {
       const state = store.get();
-      const book = state.notebooks.find((item) => item._id === note.bookId);
-      elements.noteBook.textContent = book ? book.name : (note.bookId ?? "");
+      renderNotebookPicker(note, state);
       elements.noteCreated.textContent = helpers.formatDateTime(note.createdAt);
       elements.noteUpdated.textContent = helpers.formatDateTime(note.updatedAt);
       elements.statusSelect.dataset.status = note.status;
       renderTrash(note, state);
       renderTemplates(note, state);
+    }
+
+    function renderNotebookPicker(note, state) {
+      const pseudo = note.bookId === TRASH_BOOK_ID || note.bookId === TEMPLATE_BOOK_ID;
+      const options = state.notebooks.map((item) => ({
+        value: item._id,
+        label: item.name,
+      }));
+
+      if (pseudo && !options.some((item) => item.value === note.bookId)) {
+        options.unshift({
+          value: note.bookId,
+          label: note.bookId === TRASH_BOOK_ID ? "Trash" : "Templates",
+        });
+      }
+
+      const signature = options.map((item) => `${item.value}:${item.label}`).join("|");
+      if (elements.noteBook.dataset.signature !== signature) {
+        elements.noteBook.replaceChildren(
+          ...options.map((item) => {
+            const option = document.createElement("option");
+            option.value = item.value;
+            option.textContent = item.label;
+            return option;
+          }),
+        );
+        elements.noteBook.dataset.signature = signature;
+      }
+
+      elements.noteBook.value = note.bookId ?? "";
+      elements.noteBook.disabled = pseudo;
+      elements.noteBook.title = pseudo
+        ? "Move this note out of Trash or Templates with the Restore or Apply controls"
+        : "Move to another notebook";
     }
 
     function renderTrash(note, state) {
@@ -173,6 +208,9 @@
     });
     elements.statusSelect.addEventListener("change", () => {
       actions.changeStatus().catch(reportError);
+    });
+    elements.noteBook.addEventListener("change", () => {
+      actions.moveNoteToBook(elements.noteBook.value).catch(reportError);
     });
     elements.deleteNote.addEventListener("click", () => {
       actions.deleteNote().catch(reportError);
