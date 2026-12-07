@@ -9,6 +9,7 @@ const {
   titleFromHtml,
   titleFromMarkdown,
 } = require("./transfer.service");
+const { applyImageUrls, contentTypeForSource, imageSources } = require("../files/attachment-import");
 
 const TRANSFER_CHANNELS = [
   "transfer:import-markdown",
@@ -22,6 +23,7 @@ const TRANSFER_CHANNELS = [
 function registerTransferHandlers({
   ipcMain,
   service,
+  filesService,
   dialog,
   printer,
   fileSystem = fs,
@@ -39,18 +41,51 @@ function registerTransferHandlers({
     return result.filePaths;
   };
 
-  const importFiles = async ({ bookId, title, filterName, extensions, toNote }) => {
+  const attachImages = async (body, filePath) => {
+    if (!filesService) {
+      return body;
+    }
+    const sources = imageSources(body);
+    if (sources.length === 0) {
+      return body;
+    }
+
+    const baseDir = pathModule.dirname(filePath);
+    const urls = new Map();
+    for (const source of sources) {
+      const contentType = contentTypeForSource(source);
+      if (!contentType) {
+        continue;
+      }
+      try {
+        const bytes = await fileSystem.readFile(pathModule.resolve(baseDir, source));
+        const data = Buffer.from(bytes).toString("base64");
+        const saved = filesService.saveImage({
+          name: pathModule.basename(source),
+          contentType,
+          data,
+        });
+        urls.set(source, saved.url);
+      } catch {
+        // A missing or unreadable image keeps its original syntax; the import still succeeds.
+      }
+    }
+    return applyImageUrls(body, urls);
+  };
+
+  const importFiles = async ({ bookId, title, filterName, extensions, toNote, withImages }) => {
     const filePaths = await openFiles({ title, filterName, extensions });
     const notes = [];
     for (const filePath of filePaths) {
       const source = await fileSystem.readFile(filePath, "utf8");
       const fallback = pathModule.basename(filePath, pathModule.extname(filePath));
       const { noteTitle, body } = toNote(source, fallback);
+      const resolvedBody = withImages ? await attachImages(body, filePath) : body;
       notes.push(
         service.createNote({
           bookId: bookId ?? "book:inbox",
           title: noteTitle,
-          body,
+          body: resolvedBody,
         }),
       );
     }
@@ -90,6 +125,7 @@ function registerTransferHandlers({
       title: "Import Markdown",
       filterName: "Markdown Files",
       extensions: ["md", "markdown", "txt"],
+      withImages: true,
       toNote: (source, fallback) => ({
         noteTitle: titleFromMarkdown(source, fallback),
         body: source,
@@ -103,6 +139,7 @@ function registerTransferHandlers({
       title: "Import HTML",
       filterName: "HTML Files",
       extensions: ["html", "htm"],
+      withImages: true,
       toNote: (source, fallback) => ({
         noteTitle: titleFromHtml(source, fallback),
         body: htmlToMarkdown(source),
