@@ -12,7 +12,7 @@ function createWiredService({ store = new DocumentStore(), now = () => 1_000 } =
   const notebooks = new NotebooksRepository({ store });
   const tags = new TagsRepository({ store });
   const service = new NotesService({ notes, now });
-  const notebooksService = new NotebooksService({ notebooks, now });
+  const notebooksService = new NotebooksService({ notebooks, notesService: service, now });
   const tagsService = new TagsService({ notes, tags, now });
   const templatesService = new TemplatesService({
     notesService: service,
