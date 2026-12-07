@@ -16,6 +16,7 @@ contextBridge.exposeInMainWorld("noteworthy", {
   updateNotebook: (id, changes) =>
     ipcRenderer.invoke("documents:update-notebook", { id, changes }),
   deleteNotebook: (id) => ipcRenderer.invoke("documents:delete-notebook", { id }),
+  duplicateNote: (id) => ipcRenderer.invoke("documents:duplicate-note", { id }),
   createNoteFromTemplate: (templateId) =>
     ipcRenderer.invoke("templates:create-note", templateId),
   applyTemplate: (noteId, templateId) =>

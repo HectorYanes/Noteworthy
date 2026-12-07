@@ -27,6 +27,7 @@
 
     const file = [
       { id: "new-note", label: "New Note" },
+      { id: "duplicate-note", label: "Duplicate Note", disabled: noNote },
       separator(),
       { id: "import-markdown", label: "Import Markdown…" },
       { id: "import-html", label: "Import HTML…" },

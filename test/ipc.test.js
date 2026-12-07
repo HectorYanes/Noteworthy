@@ -77,6 +77,21 @@ test("creates, updates, and deletes notebooks over the bridge", () => {
   assert.equal(bridge.invoke("documents:get-note", note._id).bookId, "book:inbox");
 });
 
+test("duplicates a note over the bridge without touching the original", () => {
+  const bridge = createBridge();
+  const original = bridge.invoke("documents:create-note", {
+    bookId: "book:inbox",
+    title: "Original",
+  });
+
+  const copy = bridge.invoke("documents:duplicate-note", { id: original._id });
+
+  assert.notEqual(copy._id, original._id);
+  assert.equal(copy.title, "Original (copy)");
+  assert.equal(copy.bookId, "book:inbox");
+  assert.equal(bridge.invoke("documents:get-note", original._id).title, "Original");
+});
+
 test("saves edits, pin, and status over the bridge", () => {
   const bridge = createBridge();
   const note = bridge.invoke("documents:create-note", { title: "Task" });

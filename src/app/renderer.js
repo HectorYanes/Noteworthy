@@ -389,6 +389,33 @@ async function updateNotebook(id, changes) {
   return book;
 }
 
+async function duplicateNote() {
+  const state = store.get();
+  if (!state.selectedNote) {
+    return;
+  }
+  await flushSave();
+  const copy = await notesApi.duplicateNote(state.selectedNote._id);
+  await reloadNotebooks();
+  await openNote(copy._id);
+}
+
+async function moveNoteToBook(bookId) {
+  const state = store.get();
+  if (!state.selectedNote || !bookId) {
+    return;
+  }
+  if (state.selectedNote.bookId === bookId) {
+    return;
+  }
+
+  await flushSave();
+  const [moved] = await notesApi.moveNotesToBook([state.selectedNote._id], bookId);
+  store.set({ selectedNote: moved });
+  views.editor.renderMeta(moved);
+  await reloadNotebooks();
+}
+
 async function deleteNotebook(id) {
   await flushSave();
   await notebooksApi.deleteNotebook(id);
@@ -465,6 +492,8 @@ async function runMenuAction(id) {
   switch (id) {
     case "new-note":
       return createNote();
+    case "duplicate-note":
+      return duplicateNote();
     case "import-markdown":
       return importNotes("markdown");
     case "import-html":
@@ -543,11 +572,13 @@ const actions = {
   currentThemeMode,
   deleteNote,
   deleteNotebook,
+  duplicateNote,
   emptyTrash,
   exportNote,
   flushSave,
   importNotes,
   listPlugins: () => views.plugins.list(),
+  moveNoteToBook,
   onBodyInput,
   openNote,
   removeTag,

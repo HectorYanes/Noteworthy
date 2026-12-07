@@ -751,11 +751,14 @@ select.meta-chip {
   padding: 3px 6px;
 }
 
-.meta-status[data-status="active"] {
-  color: #5aa0ff;
+.meta-book:disabled {
+  opacity: 0.6;
+  cursor: default;
 }
 
-.meta-status[data-status="onHold"] {
+.meta-status[data-status="active"] {
+  color: #5aa0ff;
+}.meta-status[data-status="onHold"] {
   color: #d9a13b;
 }
 
