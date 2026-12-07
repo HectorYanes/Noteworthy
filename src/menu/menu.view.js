@@ -187,7 +187,15 @@
       }
     });
 
-    return { close, open, render: renderMenu, showAbout, showShortcuts, toggle };
+    return {
+      close,
+      model: buildMenuModel,
+      open,
+      render: renderMenu,
+      showAbout,
+      showShortcuts,
+      toggle,
+    };
   }
 
   const api = { mount };
