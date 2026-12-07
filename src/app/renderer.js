@@ -66,6 +66,11 @@ const elements = {
   infoDialog: document.getElementById("info-dialog"),
   infoDialogTitle: document.getElementById("info-dialog-title"),
   infoDialogBody: document.getElementById("info-dialog-body"),
+  paletteDialog: document.getElementById("palette-dialog"),
+  paletteInput: document.getElementById("palette-input"),
+  paletteResults: document.getElementById("palette-results"),
+  paletteStatus: document.getElementById("palette-status"),
+  paletteTitle: document.getElementById("palette-title"),
 };
 
 const store = createStore({
@@ -543,6 +548,14 @@ async function runMenuAction(id) {
       return applyTheme("dark");
     case "navigate-all":
       return selectFilter("all", undefined);
+    case "palette-notes":
+      return views.palette.open("notes");
+    case "palette-commands":
+      return views.palette.open("commands");
+    case "palette-notebooks":
+      return views.palette.open("notebooks");
+    case "palette-tags":
+      return views.palette.open("tags");
     case "window-minimize":
       return api.windowCommand("minimize");
     case "window-toggle-devtools":
@@ -579,6 +592,7 @@ const actions = {
   flushSave,
   importNotes,
   listPlugins: () => views.plugins.list(),
+  menuModel: () => views.menu.model(),
   moveNoteToBook,
   onBodyInput,
   openNote,
@@ -600,9 +614,13 @@ views.library = window.noteworthyLibraryView.mount(context);
 views.tags = window.noteworthyTagsView.mount(context);
 views.plugins = window.noteworthyPluginsView.mount(context);
 views.menu = window.noteworthyMenuView.mount(context);
+views.palette = window.noteworthyPaletteView.mount(context);
 views.transfer = window.noteworthyTransferView.mount(context);
 
 document.addEventListener("keydown", (event) => {
+  if (views.palette.isOpen()) {
+    return;
+  }
   const action = shortcuts.resolveShortcut(event, { isMac });
   if (!action) {
     return;
@@ -615,6 +633,8 @@ document.addEventListener("keydown", (event) => {
     views.editor.applyMode("split");
   } else if (action === shortcuts.ACTIONS.distractionFree) {
     toggleDistractionFree();
+  } else if (action === shortcuts.ACTIONS.palette) {
+    views.palette.open("notes");
   } else if (action === shortcuts.ACTIONS.chooseTemplate) {
     if (!views.editor.focusTemplatePicker()) {
       setStatus("Open an empty note to apply a template", "info");
