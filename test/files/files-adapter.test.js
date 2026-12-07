@@ -1,0 +1,53 @@
+const assert = require("node:assert/strict");
+const test = require("node:test");
+
+const { DocumentStore } = require("../../src/shared/document-store");
+const { FilesRepository } = require("../../src/files/files.repository");
+const { FilesService } = require("../../src/files/files.service");
+const { registerFileProtocol } = require("../../src/files/files.adapter");
+
+const PNG = "iVBORw0KGgo=";
+
+function createProtocol() {
+  const store = new DocumentStore();
+  const files = new FilesRepository({ store });
+  const service = new FilesService({ files, now: () => 1_000 });
+  const protocol = { handled: null, handle(scheme, handler) { this.handled = { scheme, handler }; } };
+  registerFileProtocol({ protocol, files: service });
+  return { protocol, service };
+}
+
+test("registers the attachment scheme with the injected protocol", () => {
+  const { protocol } = createProtocol();
+  assert.equal(protocol.handled.scheme, "noteworthy-file");
+  assert.equal(typeof protocol.handled.handler, "function");
+});
+
+test("serves stored image bytes with their content type", async () => {
+  const { protocol, service } = createProtocol();
+  const saved = service.saveImage({ name: "cat.png", contentType: "image/png", data: PNG });
+
+  const response = await protocol.handled.handler({ url: saved.url });
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("content-type"), "image/png");
+  assert.equal(response.headers.get("cache-control"), "no-store");
+  const bytes = Buffer.from(await response.arrayBuffer());
+  assert.deepEqual(bytes, Buffer.from(PNG, "base64"));
+});
+
+test("answers not found for malformed, uppercase, foreign, and unknown ids", async () => {
+  const { protocol, service } = createProtocol();
+  service.saveImage({ name: "cat.png", contentType: "image/png", data: PNG });
+  const handler = protocol.handled.handler;
+
+  for (const url of [
+    "noteworthy-file:///../../etc/passwd",
+    "noteworthy-file:///file:8F2C7A1E-4B3D-4C5A-9E6F-1A2B3C4D5E6F",
+    "noteworthy-file:///note:8f2c7a1e-4b3d-4c5a-9e6f-1a2b3c4d5e6f",
+    "noteworthy-file:///file:8f2c7a1e-4b3d-4c5a-9e6f-1a2b3c4d5e6f",
+    "https://example.com/cat.png",
+  ]) {
+    const response = await handler({ url });
+    assert.equal(response.status, 404, url);
+  }
+});
