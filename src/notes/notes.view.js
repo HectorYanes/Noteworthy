@@ -22,6 +22,14 @@
     }
   }
 
+  function listAnnouncement(filter, query, count) {
+    const total = Number(count) || 0;
+    if (total > 0) {
+      return `${total} note${total === 1 ? "" : "s"}`;
+    }
+    return emptyListMessage(filter, query);
+  }
+
   function mount(context) {
     const { elements, store, actions, reportError } = context;
     const { element } = global.noteworthyDom;
@@ -71,6 +79,10 @@
       const state = store.get();
       const notes = visibleNotes();
       elements.notebookTitle.textContent = filterLabel();
+      const announcement = listAnnouncement(state.filter, state.query, notes.length);
+      if (elements.listStatus.textContent !== announcement) {
+        elements.listStatus.textContent = announcement;
+      }
       elements.noteCount.textContent = String(notes.length);
       elements.emptyTrash.hidden = !(state.filter.kind === "trash" && notes.length > 0);
 
@@ -85,9 +97,11 @@
       elements.notes.replaceChildren(
         ...notes.map((note) => {
           const item = document.createElement("li");
+          const active = note._id === state.selectedNote?._id;
           const button = element("button", {
-            className: note._id === state.selectedNote?._id ? "note active" : "note",
+            className: active ? "note active" : "note",
             type: "button",
+            attrs: helpers.selectionAttributes(active),
           });
           button.append(
             element("span", { className: "note-title", text: note.title || "Untitled" }),
@@ -148,7 +162,7 @@
     return { render };
   }
 
-  const api = { emptyListMessage, mount };
+  const api = { emptyListMessage, listAnnouncement, mount };
 
   if (typeof module !== "undefined" && module.exports) {
     module.exports = api;

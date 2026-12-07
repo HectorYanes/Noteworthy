@@ -37,6 +37,7 @@ const elements = {
   noteCount: document.getElementById("note-count"),
   emptyTrash: document.getElementById("empty-trash"),
   noteSearch: document.getElementById("note-search"),
+  listStatus: document.getElementById("list-status"),
   editorEmpty: document.getElementById("editor-empty"),
   editorPanel: document.getElementById("editor-panel"),
   splitView: document.getElementById("split-view"),
