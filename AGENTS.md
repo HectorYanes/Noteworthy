@@ -25,6 +25,7 @@ Keyboard shortcuts are part of the product contract. Every change to editor mode
 | Toggle editor/preview | Cmd+E | Ctrl+E | `edit` ↔ `view`; from `split` it goes to `edit` |
 | Split view | Cmd+P | Ctrl+P | Switches to `split` |
 | Distraction-free | Cmd+Shift+D | Ctrl+Shift+D | Hides the sidebar and note list; the same shortcut restores them |
+| Toggle sidebar | Cmd+/ | Ctrl+/ | Hides or restores the sidebar; the note list stays visible |
 | Choose template | Cmd+T | Ctrl+T | Focuses the template picker when the open note is empty |
 | Toggle palette | Cmd+K | Ctrl+K | Opens the palette on the notes source (global search); the command, notebook, and tag sources are menu-only |
 

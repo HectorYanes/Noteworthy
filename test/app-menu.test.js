@@ -61,6 +61,20 @@ test("view marks the current editor mode, theme, and distraction state", () => {
   assert.equal(view["theme"].submenu.find((item) => item.id === "theme-light").checked, false);
 });
 
+test("view marks the sidebar toggle and shows its shortcut", () => {
+  const open = itemsById(group(buildMenu({}), "view"));
+  const hidden = itemsById(group(buildMenu({ sidebarVisible: false }), "view"));
+
+  assert.equal(open["toggle-sidebar"].checked, true);
+  assert.equal(open["toggle-sidebar"].label, "Toggle Sidebar");
+  assert.equal(open["toggle-sidebar"].shortcut, "Ctrl+/");
+  assert.equal(hidden["toggle-sidebar"].checked, false);
+  assert.equal(
+    itemsById(group(buildMenu({ isMac: true }), "view"))["toggle-sidebar"].shortcut,
+    "⌘/",
+  );
+});
+
 test("navigate lists all notes and every notebook with the active filter marked", () => {
   const navigate = group(
     buildMenu({

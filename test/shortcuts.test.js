@@ -46,8 +46,22 @@ test("maps the template picker to the platform modifier", () => {
   );
 });
 
-test("maps the palette to the platform modifier", () => {
-  assert.equal(resolveShortcut({ key: "k", metaKey: true }, { isMac: true }), ACTIONS.palette);
+test("maps the sidebar toggle to the platform modifier and slash", () => {
+  assert.equal(
+    resolveShortcut({ key: "/", metaKey: true }, { isMac: true }),
+    ACTIONS.toggleSidebar,
+  );
+  assert.equal(
+    resolveShortcut({ key: "/", ctrlKey: true }, { isMac: false }),
+    ACTIONS.toggleSidebar,
+  );
+  assert.equal(resolveShortcut({ key: "/", ctrlKey: true }, { isMac: true }), null);
+  assert.equal(resolveShortcut({ key: "/", metaKey: true }, { isMac: false }), null);
+  assert.equal(resolveShortcut({ key: "/" }, { isMac: false }), null);
+  assert.equal(resolveShortcut({ key: "/", ctrlKey: true, altKey: true }, { isMac: false }), null);
+});
+
+test("maps the palette to the platform modifier", () => {  assert.equal(resolveShortcut({ key: "k", metaKey: true }, { isMac: true }), ACTIONS.palette);
   assert.equal(resolveShortcut({ key: "K", metaKey: true }, { isMac: true }), ACTIONS.palette);
   assert.equal(resolveShortcut({ key: "k", ctrlKey: true }, { isMac: false }), ACTIONS.palette);
   assert.equal(resolveShortcut({ key: "k", ctrlKey: true }, { isMac: true }), null);

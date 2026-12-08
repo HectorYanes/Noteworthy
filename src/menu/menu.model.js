@@ -16,6 +16,7 @@
     isMac = false,
     editorMode = "split",
     themeMode = "system",
+    sidebarVisible = true,
     distractionFree = false,
     hasNote = false,
     filterKind = "all",
@@ -70,6 +71,12 @@
         label: "Distraction Free",
         checked: distractionFree,
         shortcut: shortcutLabel(isMac, "shift+d"),
+      },
+      {
+        id: "toggle-sidebar",
+        label: "Toggle Sidebar",
+        checked: sidebarVisible,
+        shortcut: shortcutLabel(isMac, "/"),
       },
       separator(),
       {

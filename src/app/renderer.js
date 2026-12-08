@@ -63,6 +63,8 @@ const elements = {
   statusLine: document.getElementById("status-line"),
   menuButton: document.getElementById("menu-button"),
   appMenu: document.getElementById("app-menu"),
+  sidebarResizer: document.getElementById("sidebar-resizer"),
+  noteListResizer: document.getElementById("note-list-resizer"),
   infoDialog: document.getElementById("info-dialog"),
   infoDialogTitle: document.getElementById("info-dialog-title"),
   infoDialogBody: document.getElementById("info-dialog-body"),
@@ -135,8 +137,12 @@ function reportError(error) {
   setStatus(error?.message ?? String(error), "error");
 }
 
+function toggleSidebar() {
+  views.layout.toggleSidebar();
+}
+
 function toggleDistractionFree() {
-  elements.app.classList.toggle("distraction");
+  views.layout.toggleDistractionFree();
 }
 
 function updateNoteInList(note) {
@@ -556,6 +562,8 @@ async function runMenuAction(id) {
       return views.editor.applyMode(editorModeApi.toggleMode(store.get().editorMode));
     case "distraction-free":
       return toggleDistractionFree();
+    case "toggle-sidebar":
+      return toggleSidebar();
     case "theme-system":
       return applyTheme("system");
     case "theme-light":
@@ -610,6 +618,7 @@ const actions = {
   flushSave,
   importNotes,
   listPlugins: () => views.plugins.list(),
+  layoutState: () => views.layout.state(),
   menuModel: () => views.menu.model(),
   moveNoteToBook,
   onBodyInput,
@@ -619,7 +628,9 @@ const actions = {
   runMenuAction,
   scheduleSave,
   selectFilter,
+  toggleDistractionFree,
   togglePin,
+  toggleSidebar,
   updateNotebook,
 };
 
@@ -631,6 +642,7 @@ views.notes = window.noteworthyNotesView.mount(context);
 views.library = window.noteworthyLibraryView.mount(context);
 views.tags = window.noteworthyTagsView.mount(context);
 views.plugins = window.noteworthyPluginsView.mount(context);
+views.layout = window.noteworthyLayoutView.mount(context);
 views.menu = window.noteworthyMenuView.mount(context);
 views.palette = window.noteworthyPaletteView.mount(context);
 views.transfer = window.noteworthyTransferView.mount(context);
@@ -651,6 +663,8 @@ document.addEventListener("keydown", (event) => {
     views.editor.applyMode("split");
   } else if (action === shortcuts.ACTIONS.distractionFree) {
     toggleDistractionFree();
+  } else if (action === shortcuts.ACTIONS.toggleSidebar) {
+    toggleSidebar();
   } else if (action === shortcuts.ACTIONS.palette) {
     views.palette.open("notes");
   } else if (action === shortcuts.ACTIONS.chooseTemplate) {

@@ -5,6 +5,7 @@
     toggleMode: "toggle-mode",
     split: "split",
     distractionFree: "distraction-free",
+    toggleSidebar: "toggle-sidebar",
     chooseTemplate: "choose-template",
     palette: "toggle-palette",
   };
@@ -19,6 +20,10 @@
     const otherModifier = isMac ? Boolean(input.ctrlKey) : Boolean(input.metaKey);
     if (!platformModifier || otherModifier) {
       return null;
+    }
+
+    if (key === "/") {
+      return ACTIONS.toggleSidebar;
     }
 
     if (input.shiftKey) {
