@@ -1363,6 +1363,19 @@ button[aria-pressed="true"] {
   background: var(--panel);
 }
 
+.preferences input[type="number"] {
+  max-width: 140px;
+}
+
+.preferences select {
+  max-width: 240px;
+}
+
+.preferences-footer .text-button.primary {
+  color: var(--accent);
+  font-weight: 600;
+}
+
 .preferences-group {
   margin: 0;
   padding: 0;
