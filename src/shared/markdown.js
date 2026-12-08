@@ -81,6 +81,156 @@
     return html.replace(/\u0000(\d+)\u0000/g, (_match, index) => codeSpans[Number(index)]);
   }
 
+  const CALLOUT_TYPES = {
+    NOTE: "note",
+    TIP: "tip",
+    IMPORTANT: "important",
+    WARNING: "warning",
+    CAUTION: "caution",
+  };
+
+  const TASK_ITEM = /^\[([ xX])\]\s+(.+)$/;
+
+  // GFM pipe tables. Cells are split on "|" after dropping one optional outer
+  // pipe on each side, so both "| a | b |" and "a | b" describe the same row.
+  function splitRow(line) {
+    let text = String(line ?? "").trim();
+    if (text.startsWith("|")) {
+      text = text.slice(1);
+    }
+    if (text.endsWith("|")) {
+      text = text.slice(0, -1);
+    }
+    return text.split("|").map((cell) => cell.trim());
+  }
+
+  // A delimiter row is the only thing that turns pipes into a table. The
+  // returned alignments are a fixed allowlist, never taken from the input.
+  function parseDelimiter(line) {
+    const cells = splitRow(line);
+    if (cells.length === 0) {
+      return null;
+    }
+
+    const aligns = [];
+    for (const cell of cells) {
+      const match = cell.match(/^(:?)(-{3,})(:?)$/);
+      if (!match) {
+        return null;
+      }
+      const [, lead, , trail] = match;
+      if (lead && trail) {
+        aligns.push("center");
+      } else if (trail) {
+        aligns.push("right");
+      } else if (lead) {
+        aligns.push("left");
+      } else {
+        aligns.push(null);
+      }
+    }
+    return aligns;
+  }
+
+  function tableStart(lines, index) {
+    const header = lines[index];
+    if (!header || !header.includes("|")) {
+      return null;
+    }
+    if (/^(#{1,6})\s+|^>|^\s*[-*+]\s+|^\s*\d+\.\s+/.test(header)) {
+      return null;
+    }
+    const aligns = parseDelimiter(lines[index + 1]);
+    if (!aligns) {
+      return null;
+    }
+    const cells = splitRow(header);
+    if (cells.length !== aligns.length) {
+      return null;
+    }
+    return { cells, aligns };
+  }
+
+  function tableRow(line) {
+    if (typeof line !== "string" || !line.includes("|")) {
+      return false;
+    }
+    if (/^\s*$/.test(line)) {
+      return false;
+    }
+    return !(
+      /^```/.test(line) ||
+      /^(#{1,6})\s+/.test(line) ||
+      /^>/.test(line) ||
+      /^\s*[-*+]\s+/.test(line) ||
+      /^\s*\d+\.\s+/.test(line) ||
+      /^\s*(?:---+|\*\*\*+)\s*$/.test(line)
+    );
+  }
+
+  function renderTable({ cells, aligns }, rows) {
+    const cell = (tag, text, index) => {
+      const align = aligns[index];
+      const className = align ? ` class="align-${align}"` : "";
+      return `<${tag}${className}>${renderInline(text)}</${tag}>`;
+    };
+
+    const html = [
+      "<table>",
+      "<thead>",
+      `<tr>${cells.map((text, index) => cell("th", text, index)).join("")}</tr>`,
+      "</thead>",
+    ];
+    if (rows.length > 0) {
+      html.push("<tbody>");
+      for (const row of rows) {
+        html.push(`<tr>${cells.map((_, index) => cell("td", row[index] ?? "", index)).join("")}</tr>`);
+      }
+      html.push("</tbody>");
+    }
+    html.push("</table>");
+    return html.join("\n");
+  }
+
+  // Consecutive ">" lines are one blockquote, and a blank ">" starts a new
+  // paragraph. Grouping is what lets a callout carry a body at all.
+  function quoteParagraphs(parts) {
+    const groups = [];
+    let current = [];
+
+    for (const part of parts) {
+      if (part.trim() === "") {
+        if (current.length > 0) {
+          groups.push(current.join(" "));
+          current = [];
+        }
+        continue;
+      }
+      current.push(part.trim());
+    }
+    if (current.length > 0) {
+      groups.push(current.join(" "));
+    }
+
+    return groups.map((text) => `<p>${renderInline(text)}</p>`).join("");
+  }
+
+  function renderQuote(parts) {
+    const [first, ...rest] = parts;
+    const callout = String(first ?? "").match(/^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*$/i);
+
+    if (callout) {
+      const type = callout[1].toUpperCase();
+      const title = type[0] + type.slice(1).toLowerCase();
+      return (
+        `<blockquote class="callout callout-${CALLOUT_TYPES[type]}">` +
+        `<p class="callout-title">${title}</p>${quoteParagraphs(rest)}</blockquote>`
+      );
+    }
+
+    return `<blockquote>${quoteParagraphs(parts)}</blockquote>`;
+  }
+
   function renderMarkdown(markdown) {
     const lines = String(markdown ?? "")
       .replace(/\r\n?/g, "\n")
@@ -101,13 +251,27 @@
 
     const flushList = () => {
       if (list) {
-        const items = list.items.map((item) => `<li>${renderInline(item)}</li>`).join("");
+        const items = list.items
+          .map((item) => {
+            if (!item.task) {
+              return `<li>${renderInline(item.text)}</li>`;
+            }
+            const checked = item.checked ? " checked" : "";
+            return (
+              `<li class="task-item"><label>` +
+              `<input type="checkbox" disabled${checked}> ${renderInline(item.text)}` +
+              `</label></li>`
+            );
+          })
+          .join("");
         blocks.push(`<${list.type}>${items}</${list.type}>`);
         list = null;
       }
     };
 
-    for (const line of lines) {
+    let index = 0;
+    while (index < lines.length) {
+      const line = lines[index];
       const fence = line.match(/^```(\w*)\s*$/);
 
       if (inFence) {
@@ -122,6 +286,7 @@
         } else {
           fenceLines.push(line);
         }
+        index += 1;
         continue;
       }
 
@@ -130,12 +295,29 @@
         flushList();
         inFence = true;
         fenceLanguage = fence[1];
+        index += 1;
         continue;
       }
 
       if (/^\s*$/.test(line)) {
         flushParagraph();
         flushList();
+        index += 1;
+        continue;
+      }
+
+      const table = tableStart(lines, index);
+      if (table) {
+        flushParagraph();
+        flushList();
+        const rows = [];
+        let cursor = index + 2;
+        while (cursor < lines.length && tableRow(lines[cursor])) {
+          rows.push(splitRow(lines[cursor]));
+          cursor += 1;
+        }
+        blocks.push(renderTable(table, rows));
+        index = cursor;
         continue;
       }
 
@@ -145,6 +327,7 @@
         flushList();
         const level = heading[1].length;
         blocks.push(`<h${level}>${renderInline(heading[2])}</h${level}>`);
+        index += 1;
         continue;
       }
 
@@ -152,14 +335,23 @@
         flushParagraph();
         flushList();
         blocks.push("<hr>");
+        index += 1;
         continue;
       }
 
-      const quote = line.match(/^>\s?(.*)$/);
-      if (quote) {
+      if (/^>/.test(line)) {
         flushParagraph();
         flushList();
-        blocks.push(`<blockquote><p>${renderInline(quote[1])}</p></blockquote>`);
+        const parts = [];
+        while (index < lines.length) {
+          const next = lines[index].match(/^>\s?(.*)$/);
+          if (!next) {
+            break;
+          }
+          parts.push(next[1]);
+          index += 1;
+        }
+        blocks.push(renderQuote(parts));
         continue;
       }
 
@@ -172,12 +364,24 @@
           flushList();
           list = { type, items: [] };
         }
-        list.items.push((unordered ?? ordered)[1]);
+        const content = (unordered ?? ordered)[1];
+        const task = unordered ? content.match(TASK_ITEM) : null;
+        if (task) {
+          list.items.push({
+            task: true,
+            checked: task[1].toLowerCase() === "x",
+            text: task[2],
+          });
+        } else {
+          list.items.push({ text: content });
+        }
+        index += 1;
         continue;
       }
 
       flushList();
       paragraph.push(line.trim());
+      index += 1;
     }
 
     if (inFence) {
