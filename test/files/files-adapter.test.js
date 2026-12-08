@@ -64,8 +64,19 @@ test("answers not found with the same protective headers", async () => {
 });
 
 test("registers the scheme with the privileges an image load needs", () => {
-  assert.equal(FILE_SCHEME_PRIVILEGES.standard, true);
   assert.equal(FILE_SCHEME_PRIVILEGES.secure, true);
   assert.equal(FILE_SCHEME_PRIVILEGES.supportFetchAPI, true);
   assert.equal(FILE_SCHEME_PRIVILEGES.stream, true);
+});
+
+test("never marks the scheme standard, because that parse eats the file id", async () => {
+  // Measured in Electron 44: with `standard`, Chromium parses
+  // `noteworthy-file:///file:<uuid>` as host `file` and path `/`, so the id
+  // never reaches the handler and every image renders as literal text.
+  assert.notEqual(FILE_SCHEME_PRIVILEGES.standard, true);
+
+  const { protocol, service } = createProtocol();
+  const saved = service.saveImage({ name: "cat.png", contentType: "image/png", data: PNG });
+  const response = await protocol.handled.handler({ url: saved.url });
+  assert.equal(response.status, 200);
 });

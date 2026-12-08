@@ -1,8 +1,11 @@
 const { FILE_SCHEME, fileIdFromUrl } = require("./file-url");
 
-// An image load needs the scheme to behave like a real origin with a fetchable response.
+// An image load needs a fetchable response, but NOT the `standard` flag.
+// Chromium parses a standard custom scheme as `scheme://host/path`, so
+// `noteworthy-file:///file:<uuid>` arrives as host `file` and path `/`: the id
+// is gone before the handler sees it. Non-standard keeps the path intact and
+// `new URL` agrees between Node and the renderer.
 const FILE_SCHEME_PRIVILEGES = {
-  standard: true,
   secure: true,
   supportFetchAPI: true,
   stream: true,
