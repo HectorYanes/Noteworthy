@@ -45,29 +45,14 @@ test("loads the settings model and its boot before the theme boot", () => {
   assert.ok(model > 0, "settings model is loaded");
   assert.ok(boot > model, "boot loads after the model");
   assert.ok(themeBoot < boot, "settings boot runs after the theme boot");
-  assert.ok(HTM.indexOf("../settings/settings.view.js") < HTM.indexOf("./renderer.js"));
 });
 
-test("the preferences dialog has a title and a label for every control", () => {
-  assert.match(HTM, /<dialog id="settings-dialog"[^>]*aria-labelledby="settings-title"/);
-  assert.match(HTM, /id="settings-title"/);
-
-  const labels = HTM.match(/<label[\s\S]*?<\/label>/g) ?? [];
-  for (const id of [
-    "settings-editor-font-size",
-    "settings-preview-font-size",
-    "settings-line-wrapping",
-    "settings-limit-width",
-    "settings-reduce-motion",
-  ]) {
-    assert.ok(
-      labels.some((block) => block.includes(`id="${id}"`)),
-      `${id} sits inside a label`,
-    );
-  }
+test("the main window no longer hosts the preferences dialog", () => {
+  assert.equal(HTM.includes("settings-dialog"), false);
+  assert.equal(HTM.includes("../settings/settings.view.js"), false);
 });
 
-test("the menu opens the preferences dialog", () => {
+test("the menu opens the preferences window", () => {
   const view = buildMenu().find((group) => group.id === "view");
   const preferences = view.items.find((item) => item.id === "preferences");
   assert.equal(preferences.label, "Preferences…");
@@ -79,11 +64,17 @@ test("editor and preview read the settings variables", () => {
   assert.match(CSS, /\.note-body \{[\s\S]*?font-size: var\(--editor-font-size\)/);
   assert.match(CSS, /\.preview \{[\s\S]*?font-size: var\(--preview-font-size\)/);
   assert.match(CSS, /\[data-line-wrapping="off"\] \.note-body \{[^}]*white-space: pre;/);
-  assert.match(CSS, /\[data-limit-width="on"\] \.note-body,[\s\S]*?max-width: var\(--reading-width\)/);
+  assert.match(
+    CSS,
+    /\[data-limit-width="on"\] \.note-body,[\s\S]*?max-width: var\(--reading-width\)/,
+  );
 });
 
 test("reduced motion is honoured unless the user allows motion", () => {
-  assert.match(CSS, /:root\[data-reduce-motion="true"\] \*[\s\S]*?transition-duration: 0\.01ms !important/);
+  assert.match(
+    CSS,
+    /:root\[data-reduce-motion="true"\] \*[\s\S]*?transition-duration: 0\.01ms !important/,
+  );
   assert.match(
     CSS,
     /@media \(prefers-reduced-motion: reduce\) \{[\s\S]*?:root:not\(\[data-reduce-motion="false"\]\)/,
@@ -124,44 +115,4 @@ test("every text pair meets WCAG AA and control borders meet 3:1", () => {
       `${name}: danger on panel is ${contrast(tokens.danger, tokens.panel).toFixed(2)}`,
     );
   }
-});
-
-test("the preferences dialog is a two-pane layout with matching sections and panes", () => {
-  const dialog = HTM.match(/<dialog id="settings-dialog"[\s\S]*?<\/dialog>/)?.[0];
-  assert.ok(dialog, "the preferences dialog exists");
-
-  const sections = [...dialog.matchAll(/class="preferences-section" data-section="([a-z]+)"/g)].map(
-    (match) => match[1],
-  );
-  const panes = [...dialog.matchAll(/class="preferences-pane" data-section="([a-z]+)"/g)].map(
-    (match) => match[1],
-  );
-
-  assert.deepEqual(sections, ["general", "themes", "editing", "preview"]);
-  assert.deepEqual(panes, sections);
-  assert.match(dialog, /<nav class="preferences-sidebar" aria-label="Preferences sections">/);
-});
-
-test("the themes pane offers the three theme modes as labelled radios", () => {
-  const dialog = HTM.match(/<dialog id="settings-dialog"[\s\S]*?<\/dialog>/)?.[0];
-  const values = [...dialog.matchAll(/<input type="radio" name="settings-theme" value="([a-z]+)"/g)].map(
-    (match) => match[1],
-  );
-  assert.deepEqual(values, ["system", "light", "dark"]);
-
-  const labels = dialog.match(/<label[\s\S]*?<\/label>/g) ?? [];
-  for (const value of values) {
-    assert.ok(
-      labels.some(
-        (block) =>
-          block.includes('name="settings-theme"') && block.includes(`value="${value}"`),
-      ),
-      `theme radio ${value} sits inside a label`,
-    );
-  }
-});
-
-test("the footer keeps the defaults and close actions inside the dialog", () => {
-  const dialog = HTM.match(/<dialog id="settings-dialog"[\s\S]*?<\/dialog>/)?.[0];
-  assert.match(dialog, /<footer class="preferences-footer">[\s\S]*id="settings-reset"[\s\S]*id="settings-close"/);
 });

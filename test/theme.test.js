@@ -6,7 +6,7 @@ const vm = require("node:vm");
 
 const theme = require("../src/theme/theme");
 const preferences = require("../src/shared/preferences");
-const { THEME_MODES, normalizeThemeMode, resolveTheme } = theme;
+const { THEME_MODES, applyTheme, normalizeThemeMode, resolveTheme } = theme;
 
 const BOOT_SOURCE = fs.readFileSync(
   path.join(__dirname, "..", "src", "theme", "theme.boot.js"),
@@ -83,4 +83,16 @@ test("applies the theme before the stylesheet loads", () => {
     "preferences.js loads between the theme and the bootstrap",
   );
   assert.ok(bootScript < stylesheet, "the theme is applied before the stylesheet loads");
+});
+
+test("applyTheme stamps the resolved theme and the chosen mode", () => {
+  const root = { dataset: {} };
+  assert.equal(applyTheme(root, "dark", false), "dark");
+  assert.deepEqual(root.dataset, { theme: "dark", themeMode: "dark" });
+
+  applyTheme(root, "system", true);
+  assert.deepEqual(root.dataset, { theme: "dark", themeMode: "system" });
+
+  applyTheme({ documentElement: root }, "nope", false);
+  assert.deepEqual(root.dataset, { theme: "light", themeMode: "system" });
 });

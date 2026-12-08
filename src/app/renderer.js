@@ -71,17 +71,6 @@ const elements = {
   paletteResults: document.getElementById("palette-results"),
   paletteStatus: document.getElementById("palette-status"),
   paletteTitle: document.getElementById("palette-title"),
-  settingsDialog: document.getElementById("settings-dialog"),
-  settingsEditorFontSize: document.getElementById("settings-editor-font-size"),
-  settingsPreviewFontSize: document.getElementById("settings-preview-font-size"),
-  settingsLineWrapping: document.getElementById("settings-line-wrapping"),
-  settingsLimitWidth: document.getElementById("settings-limit-width"),
-  settingsReduceMotion: document.getElementById("settings-reduce-motion"),
-  settingsReset: document.getElementById("settings-reset"),
-  settingsClose: document.getElementById("settings-close"),
-  settingsSections: [...document.querySelectorAll(".preferences-section")],
-  settingsPanes: [...document.querySelectorAll(".preferences-pane")],
-  settingsTheme: [...document.querySelectorAll('input[name="settings-theme"]')],
 };
 
 const store = createStore({
@@ -108,17 +97,33 @@ function currentThemeMode() {
 }
 
 function applyTheme(mode, { persist = true } = {}) {
-  const normalized = themeApi.normalizeThemeMode(mode);
-  const resolved = themeApi.resolveTheme(normalized, colorScheme.matches);
-
-  document.documentElement.dataset.theme = resolved;
-  document.documentElement.dataset.themeMode = normalized;
+  const normalized = themeApi.applyTheme(document, mode, colorScheme.matches);
 
   if (persist) {
     try {
       localStorage.setItem(THEME_STORAGE_KEY, normalized);
     } catch {}
   }
+}
+
+// The preferences window owns the writes; this window only reflects them.
+function applyPreferencesFromStorage() {
+  const settingsApi = window.noteworthySettings;
+  if (!settingsApi) {
+    return;
+  }
+
+  const resolved = settingsApi.readSettings(localStorage, {
+    systemReducedMotion: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+  });
+  settingsApi.applySettings(document, resolved);
+
+  const storedTheme = preferences.readPreference(
+    localStorage,
+    THEME_STORAGE_KEY,
+    "myinkdrop-theme",
+  );
+  applyTheme(storedTheme, { persist: false });
 }
 
 function setStatus(message, kind = "info") {
@@ -558,7 +563,7 @@ async function runMenuAction(id) {
     case "theme-dark":
       return applyTheme("dark");
     case "preferences":
-      return views.settings.open();
+      return api.openPreferences();
     case "navigate-all":
       return selectFilter("all", undefined);
     case "palette-notes":
@@ -629,13 +634,6 @@ views.plugins = window.noteworthyPluginsView.mount(context);
 views.menu = window.noteworthyMenuView.mount(context);
 views.palette = window.noteworthyPaletteView.mount(context);
 views.transfer = window.noteworthyTransferView.mount(context);
-views.settings = window.noteworthySettingsView.mount({
-  elements,
-  themes: {
-    get: currentThemeMode,
-    set: (mode) => applyTheme(mode),
-  },
-});
 
 document.addEventListener("keydown", (event) => {
   if (views.palette.isOpen()) {
@@ -691,3 +689,7 @@ async function init() {
 applyTheme(currentThemeMode(), { persist: false });
 
 init().catch(reportError);
+
+if (typeof api.onPreferencesChanged === "function") {
+  api.onPreferencesChanged(applyPreferencesFromStorage);
+}

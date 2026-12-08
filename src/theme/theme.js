@@ -18,7 +18,17 @@
     return prefersDark ? "dark" : "light";
   }
 
-  const api = { THEME_MODES, normalizeThemeMode, resolveTheme };
+  // Both the main window and the preferences window resolve and stamp the
+  // theme the same way; only the persistence differs.
+  function applyTheme(root, mode, prefersDark) {
+    const normalized = normalizeThemeMode(mode);
+    const documentElement = root.documentElement ?? root;
+    documentElement.dataset.theme = resolveTheme(normalized, prefersDark);
+    documentElement.dataset.themeMode = normalized;
+    return normalized;
+  }
+
+  const api = { THEME_MODES, applyTheme, normalizeThemeMode, resolveTheme };
 
   if (typeof module !== "undefined" && module.exports) {
     module.exports = api;
