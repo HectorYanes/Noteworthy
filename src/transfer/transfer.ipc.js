@@ -41,6 +41,12 @@ function registerTransferHandlers({
     return result.filePaths;
   };
 
+  const realPathOf = async (target) =>
+    typeof fileSystem.realpath === "function" ? await fileSystem.realpath(target) : target;
+
+  const inside = (root, target) =>
+    target === root || target.startsWith(`${root}${pathModule.sep}`);
+
   const attachImages = async (body, filePath) => {
     if (!filesService) {
       return body;
@@ -51,24 +57,44 @@ function registerTransferHandlers({
     }
 
     const baseDir = pathModule.dirname(filePath);
+    const realBaseDir = await realPathOf(baseDir).catch(() => baseDir);
     const urls = new Map();
     for (const source of sources) {
       const contentType = contentTypeForSource(source);
       if (!contentType) {
         continue;
       }
+
+      let resolved;
       try {
-        const bytes = await fileSystem.readFile(pathModule.resolve(baseDir, source));
-        const data = Buffer.from(bytes).toString("base64");
-        const saved = filesService.saveImage({
+        resolved = await realPathOf(pathModule.resolve(baseDir, source));
+      } catch {
+        continue; // the file is not there, or it is a link that leads nowhere
+      }
+      if (!inside(realBaseDir, resolved)) {
+        continue; // a link pointing out of the folder is not an attachment
+      }
+
+      let bytes;
+      try {
+        bytes = await fileSystem.readFile(resolved);
+      } catch {
+        continue; // unreadable: the note keeps the original syntax
+      }
+
+      const data = Buffer.from(bytes).toString("base64");
+      let saved;
+      try {
+        saved = filesService.saveImage({
           name: pathModule.basename(source),
           contentType,
           data,
         });
-        urls.set(source, saved.url);
-      } catch {
-        // A missing or unreadable image keeps its original syntax; the import still succeeds.
+      } catch (error) {
+        // A refused image is a real failure the reader has to see, not a silent gap in the note.
+        throw new Error(`cannot attach ${source}: ${error.message}`);
       }
+      urls.set(source, saved.url);
     }
     return applyImageUrls(body, urls);
   };

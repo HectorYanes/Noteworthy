@@ -59,3 +59,28 @@ test("rewrites only the sources it resolved", () => {
   );
   assert.equal(applyImageUrls("no images here", new Map()), "no images here");
 });
+
+test("leaves image syntax inside code alone", () => {
+  const fenced = "Docs:\n\n```md\n![sample](cat.png)\n```\n";
+  assert.deepEqual(imageSources(fenced), []);
+  assert.equal(applyImageUrls(fenced, new Map([["cat.png", FILE_URL]])), fenced);
+
+  const tildes = "~~~\n![sample](cat.png)\n~~~\n";
+  assert.deepEqual(imageSources(tildes), []);
+
+  const inline = "Use `![sample](cat.png)` like this";
+  assert.deepEqual(imageSources(inline), []);
+  assert.equal(applyImageUrls(inline, new Map([["cat.png", FILE_URL]])), inline);
+
+  const unclosed = "```\n![sample](cat.png)\n";
+  assert.deepEqual(imageSources(unclosed), []);
+});
+
+test("still finds the images that sit outside code", () => {
+  const body = "```\n![doc](doc.png)\n```\n![real](cat.png)\n";
+  assert.deepEqual(imageSources(body), ["cat.png"]);
+  assert.equal(
+    applyImageUrls(body, new Map([["cat.png", FILE_URL]])),
+    `\`\`\`\n![doc](doc.png)\n\`\`\`\n![real](${FILE_URL})\n`,
+  );
+});

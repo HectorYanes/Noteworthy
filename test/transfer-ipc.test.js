@@ -6,7 +6,7 @@ const { createWiredService } = require("./support/service");
 const { FilesRepository } = require("../src/files/files.repository");
 const { FilesService } = require("../src/files/files.service");
 
-function createHarness() {
+function createHarness({ filesService: override } = {}) {
   const handlers = new Map();
   const ipcMain = {
     handle(channel, handler) {
@@ -28,7 +28,11 @@ function createHarness() {
   };
 
   const files = new Map();
+  const links = new Map();
   const fileSystem = {
+    async realpath(filePath) {
+      return links.get(filePath) ?? filePath;
+    },
     async readFile(filePath) {
       if (!files.has(filePath)) {
         throw new Error(`ENOENT: ${filePath}`);
@@ -53,10 +57,12 @@ function createHarness() {
 
   const { store, service, notebooksService } = createWiredService({ now: () => 1_000 });
   notebooksService.ensureDefaultNotebook();
-  const filesService = new FilesService({
-    files: new FilesRepository({ store }),
-    now: () => 1_000,
-  });
+  const filesService =
+    override ??
+    new FilesService({
+      files: new FilesRepository({ store }),
+      now: () => 1_000,
+    });
 
   registerTransferHandlers({ ipcMain, service, filesService, dialog, printer, fileSystem });
 
@@ -65,6 +71,7 @@ function createHarness() {
     dialogCalls,
     dialogResults,
     files,
+    links,
     filesService,
     printerCalls,
     service,
@@ -246,4 +253,37 @@ test("never reads an image from outside the imported file's folder", async () =>
   const [note] = await harness.invoke("transfer:import-markdown", { bookId: "book:inbox" });
   assert.match(note.body, /!\[leak\]\(\.\.\/\.\.\/secret\.png\)/);
   assert.equal(note.body.includes("noteworthy-file"), false);
+});
+
+test("never follows a link that points outside the imported folder", async () => {
+  const harness = createHarness();
+  harness.files.set("/secret.png", Buffer.from("iVBORw0KGgo=", "base64"));
+  harness.links.set("/docs/photo.png", "/secret.png");
+  harness.files.set("/docs/note.md", "Note\n\n![leak](photo.png)\n");
+  harness.dialogResults.push({ canceled: false, filePaths: ["/docs/note.md"] });
+
+  const [note] = await harness.invoke("transfer:import-markdown", { bookId: "book:inbox" });
+  assert.match(note.body, /!\[leak\]\(photo\.png\)/);
+  assert.equal(note.body.includes("noteworthy-file"), false);
+});
+
+test("fails the import when an image cannot be stored instead of dropping it", async () => {
+  const harness = createHarness({
+    filesService: {
+      saveImage() {
+        throw new Error("image exceeds 10485760 bytes");
+      },
+      readImage() {
+        return null;
+      },
+    },
+  });
+  harness.files.set("/docs/cat.png", Buffer.from("iVBORw0KGgo=", "base64"));
+  harness.files.set("/docs/note.md", "Cat\n\n![cat](cat.png)\n");
+  harness.dialogResults.push({ canceled: false, filePaths: ["/docs/note.md"] });
+
+  await assert.rejects(
+    () => harness.invoke("transfer:import-markdown", { bookId: "book:inbox" }),
+    /cat\.png.*10485760/,
+  );
 });
