@@ -2,31 +2,14 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' noteworthy-file: https:; object-src 'none'; base-uri 'none'; form-action 'self'"
+    />
     <title>Noteworthy</title>
     <script src="../theme/theme.js"></script>
     <script src="../shared/preferences.js"></script>
-    <script>
-      (() => {
-        const theme = window.noteworthyTheme;
-        const preferences = window.noteworthyPreferences;
-        let mode = "system";
-        try {
-          const stored = preferences
-            ? preferences.readPreference(localStorage, "noteworthy-theme", "myinkdrop-theme")
-            : localStorage.getItem("noteworthy-theme");
-          mode = theme.normalizeThemeMode(stored);
-        } catch {}
-        let resolved = "light";
-        try {
-          resolved = theme.resolveTheme(
-            mode,
-            window.matchMedia("(prefers-color-scheme: dark)").matches,
-          );
-        } catch {}
-        document.documentElement.dataset.theme = resolved;
-        document.documentElement.dataset.themeMode = mode;
-      })();
-    </script>
+    <script src="../theme/theme.boot.js"></script>
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body>
@@ -239,6 +222,7 @@
     <script src="../shared/dom.js"></script>
     <script src="../shared/icons.js"></script>
     <script src="../shared/store.js"></script>
+    <script src="../files/file-url.js"></script>
     <script src="../shared/markdown.js"></script>
     <script src="../shared/note-view.js"></script>
     <script src="../editor/editor-mode.js"></script>

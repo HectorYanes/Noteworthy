@@ -1,5 +1,5 @@
 const path = require("node:path");
-const { app, BrowserWindow, dialog, ipcMain, Menu } = require("electron");
+const { app, BrowserWindow, dialog, ipcMain, Menu, protocol } = require("electron");
 
 const { DocumentStore } = require("../shared/document-store");
 const { NotesService } = require("../notes/notes.service");
@@ -12,6 +12,10 @@ const { TagsRepository } = require("../tags/tags.repository");
 const { registerDocumentHandlers } = require("../notes/notes.ipc");
 const { registerTemplateHandlers } = require("../templates/templates.ipc");
 const { registerTransferHandlers } = require("../transfer/transfer.ipc");
+const { FilesService } = require("../files/files.service");
+const { FilesRepository } = require("../files/files.repository");
+const { FILE_SCHEME_PRIVILEGES, registerFileProtocol } = require("../files/files.adapter");
+const { FILE_SCHEME } = require("../files/file-url");
 const { createPrinter } = require("../transfer/print.adapter");
 const { CommandRegistry } = require("../plugins/commands");
 const { PluginHost } = require("../plugins/plugins.host");
@@ -19,6 +23,13 @@ const { registerPluginHandlers } = require("../plugins/plugins.ipc");
 const { registerAppHandlers } = require("./app.ipc");
 const { start } = require("./shell");
 const { copyMissingUserData } = require("./user-data");
+
+protocol.registerSchemesAsPrivileged([
+  {
+    scheme: FILE_SCHEME,
+    privileges: FILE_SCHEME_PRIVILEGES,
+  },
+]);
 
 let store;
 let pluginHost;
@@ -54,6 +65,8 @@ async function openShell() {
     notesService: service,
   });
   const tagsService = new TagsService({ notes: notesRepository, tags: tagsRepository });
+  const filesRepository = new FilesRepository({ store });
+  const filesService = new FilesService({ files: filesRepository });
   const templatesService = new TemplatesService({
     notesService: service,
     tagsService,
@@ -65,9 +78,11 @@ async function openShell() {
   registerTransferHandlers({
     ipcMain,
     service,
+    filesService,
     dialog,
     printer: createPrinter(),
   });
+  registerFileProtocol({ protocol, files: filesService });
 
   pluginHost = new PluginHost({
     commands: new CommandRegistry(),
