@@ -118,3 +118,25 @@ test("escapes image alt text", () => {
     '<p><img src="https://example.com/x.png" alt="a &quot;quoted&quot; &lt;b&gt;"></p>',
   );
 });
+
+test("keeps emphasis out of image and link attributes", () => {
+  assert.equal(
+    renderMarkdown("![x](https://e.com/a_b_c.png)"),
+    '<p><img src="https://e.com/a_b_c.png" alt="x"></p>',
+  );
+  assert.equal(
+    renderMarkdown("![alt_text](https://e.com/x.png)"),
+    '<p><img src="https://e.com/x.png" alt="alt_text"></p>',
+  );
+  assert.equal(
+    renderMarkdown("[x](https://e.com/a_b_c.png)"),
+    '<p><a href="https://e.com/a_b_c.png" rel="noreferrer noopener">x</a></p>',
+  );
+});
+
+test("still emphasises the text of a link", () => {
+  assert.equal(
+    renderMarkdown("[**bold**](https://e.com)"),
+    '<p><a href="https://e.com" rel="noreferrer noopener"><strong>bold</strong></a></p>',
+  );
+});

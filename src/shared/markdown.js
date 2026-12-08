@@ -43,6 +43,12 @@
   function renderInline(text) {
     const codeSpans = [];
     const literals = [];
+    const tags = [];
+    const protectTag = (tag) => {
+      tags.push(tag);
+      return `\u0002${tags.length - 1}\u0002`;
+    };
+
     let html = escapeHtml(text).replace(/`([^`]+)`/g, (_match, code) => {
       codeSpans.push(`<code>${code}</code>`);
       return `\u0000${codeSpans.length - 1}\u0000`;
@@ -54,7 +60,7 @@
         literals.push(match);
         return `\u0001${literals.length - 1}\u0001`;
       }
-      return `<img src="${safe}" alt="${alt}">`;
+      return protectTag(`<img src="${safe}" alt="${alt}">`);
     });
 
     html = html.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (match, label, href) => {
@@ -62,7 +68,7 @@
       if (!safe) {
         return match;
       }
-      return `<a href="${safe}" rel="noreferrer noopener">${label}</a>`;
+      return `${protectTag(`<a href="${safe}" rel="noreferrer noopener">`)}${label}${protectTag("</a>")}`;
     });
 
     html = html.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
@@ -71,6 +77,7 @@
     html = html.replace(/_([^_]+)_/g, "<em>$1</em>");
 
     html = html.replace(/\u0001(\d+)\u0001/g, (_match, index) => literals[Number(index)]);
+    html = html.replace(/\u0002(\d+)\u0002/g, (_match, index) => tags[Number(index)]);
     return html.replace(/\u0000(\d+)\u0000/g, (_match, index) => codeSpans[Number(index)]);
   }
 
