@@ -53,6 +53,39 @@
       { id: "format-italic", label: "Italic", disabled: noNote },
       { id: "format-code", label: "Inline Code", disabled: noNote },
       { id: "format-link", label: "Link", disabled: noNote },
+      separator(),
+      {
+        id: "format-heading",
+        label: "Heading",
+        disabled: noNote,
+        submenu: [1, 2, 3, 4].map((level) => ({
+          id: `format-heading-${level}`,
+          label: `Heading ${level}`,
+          disabled: noNote,
+        })),
+      },
+      {
+        id: "format-list",
+        label: "List",
+        disabled: noNote,
+        submenu: [
+          { id: "format-bullet-list", label: "Bulleted List", disabled: noNote },
+          { id: "format-numbered-list", label: "Numbered List", disabled: noNote },
+          { id: "format-task-list", label: "Task List", disabled: noNote },
+        ],
+      },
+      { id: "format-blockquote", label: "Blockquote", disabled: noNote },
+      { id: "format-table", label: "Table", disabled: noNote },
+      {
+        id: "format-callout",
+        label: "Callout",
+        disabled: noNote,
+        submenu: CALLOUT_TYPES.map((type) => ({
+          id: `format-callout-${type.toLowerCase()}`,
+          label: type[0] + type.slice(1).toLowerCase(),
+          disabled: noNote,
+        })),
+      },
     ];
 
     const view = [
@@ -166,7 +199,102 @@
     };
   }
 
-  const api = { applyFormat, buildMenu };
+  // Block-level formatting cannot wrap a selection the way applyFormat does: a
+  // heading or a bullet is a line prefix. Applying the same prefix twice
+  // restores the original text, so the menu entry behaves as a toggle.
+  function applyLinePrefix(value, start, end, prefix) {
+    const text = String(value ?? "");
+    const from = Math.max(0, Math.min(Number(start) || 0, text.length));
+    const to = Math.max(from, Math.min(Number(end) || from, text.length));
+    const lineStart = text.lastIndexOf("\n", from - 1) + 1;
+    const newline = text.indexOf("\n", to);
+    const lineEnd = newline === -1 ? text.length : newline;
+
+    const lines = text.slice(lineStart, lineEnd).split("\n");
+    const allPrefixed = lines.every((line) => line.startsWith(prefix));
+    const next = lines
+      .map((line) => (allPrefixed ? line.slice(prefix.length) : prefix + line))
+      .join("\n");
+
+    return {
+      value: text.slice(0, lineStart) + next + text.slice(lineEnd),
+      selectionStart: lineStart,
+      selectionEnd: lineStart + next.length,
+    };
+  }
+
+  // Templates occupy whole lines, so the inserted block gets its own line
+  // without eating the text around the caret.
+  function insertBlock(value, start, end, block, { select } = {}) {
+    const text = String(value ?? "");
+    const from = Math.max(0, Math.min(Number(start) || 0, text.length));
+    const to = Math.max(from, Math.min(Number(end) || from, text.length));
+
+    const before = text.slice(0, from);
+    const after = text.slice(to);
+    const leading = before.length > 0 && !before.endsWith("\n") ? "\n" : "";
+    const trailing = after.length > 0 && !after.startsWith("\n") ? "\n" : "";
+    const blockStart = before.length + leading.length;
+    const offset = select ? block.indexOf(select) : -1;
+
+    return {
+      value: before + leading + block + trailing + after,
+      selectionStart: offset >= 0 ? blockStart + offset : blockStart + block.length,
+      selectionEnd: offset >= 0 ? blockStart + offset + select.length : blockStart + block.length,
+    };
+  }
+
+  const TABLE_TEMPLATE = "| Column | Column |\n| --- | --- |\n| Cell | Cell |";
+  const CALLOUT_TYPES = ["NOTE", "TIP", "IMPORTANT", "WARNING", "CAUTION"];
+
+  // Menu id to line prefix. The renderer dispatches on these keys, so a new
+  // block format only has to land here and in the menu array below.
+  const FORMAT_PREFIXES = {
+    "format-heading-1": "# ",
+    "format-heading-2": "## ",
+    "format-heading-3": "### ",
+    "format-heading-4": "#### ",
+    "format-bullet-list": "- ",
+    "format-numbered-list": "1. ",
+    "format-task-list": "- [ ] ",
+    "format-blockquote": "> ",
+  };
+
+  const FORMAT_CALLOUTS = Object.fromEntries(
+    CALLOUT_TYPES.map((type) => [`format-callout-${type.toLowerCase()}`, type]),
+  );
+
+  function calloutBlock(type) {
+    return `> [!${type}]\n> `;
+  }
+
+  // The renderer dispatches format ids through this map so the menu array and
+  // the text transforms can never drift apart.
+  function formatAction(id) {
+    if (Object.hasOwn(FORMAT_PREFIXES, id)) {
+      return { kind: "prefix", prefix: FORMAT_PREFIXES[id] };
+    }
+    if (Object.hasOwn(FORMAT_CALLOUTS, id)) {
+      return { kind: "block", block: calloutBlock(FORMAT_CALLOUTS[id]) };
+    }
+    if (id === "format-table") {
+      return { kind: "block", block: TABLE_TEMPLATE, select: "Column" };
+    }
+    return null;
+  }
+
+  const api = {
+    CALLOUT_TYPES,
+    FORMAT_CALLOUTS,
+    FORMAT_PREFIXES,
+    TABLE_TEMPLATE,
+    applyFormat,
+    applyLinePrefix,
+    buildMenu,
+    calloutBlock,
+    formatAction,
+    insertBlock,
+  };
 
   if (typeof module !== "undefined" && module.exports) {
     module.exports = api;
