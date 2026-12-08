@@ -9,11 +9,13 @@
 
     function buildMenuModel() {
       const state = store.get();
+      const layout = actions.layoutState();
       return appMenu.buildMenu({
         isMac,
         editorMode: state.editorMode,
         themeMode: actions.currentThemeMode(),
-        distractionFree: elements.app.classList.contains("distraction"),
+        sidebarVisible: layout.sidebarVisible,
+        distractionFree: layout.distractionFree,
         hasNote: Boolean(state.selectedNote),
         filterKind: state.filter.kind,
         filterValue: state.filter.value,
@@ -137,6 +139,7 @@
       const rows = [
         ["Toggle editor/preview", isMac ? "⌘E" : "Ctrl+E"],
         ["Split view", isMac ? "⌘P" : "Ctrl+P"],
+        ["Toggle sidebar", isMac ? "⌘/" : "Ctrl+/"],
         ["Distraction-free", isMac ? "⇧⌘D" : "Ctrl+Shift+D"],
       ];
       for (const [label, keys] of rows) {

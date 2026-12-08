@@ -82,3 +82,44 @@ test("a missing window makes window commands a no-op", () => {
 
   assert.equal(ipcMain.handlers.get("app:window-command")({}, "minimize"), false);
 });
+
+test("shows a context menu for the sender window and returns the chosen action", async () => {
+  const ipcMain = fakeIpcMain();
+  const window = fakeWindow();
+  const shown = [];
+  registerAppHandlers({
+    ipcMain,
+    windowFromEvent: () => window,
+    contextMenu: {
+      show(payload) {
+        shown.push(payload);
+        return Promise.resolve("duplicate-note");
+      },
+    },
+  });
+
+  const items = [{ id: "duplicate-note", label: "Duplicate Note" }];
+  const chosen = await ipcMain.handlers.get("app:context-menu")({}, { items });
+
+  assert.equal(chosen, "duplicate-note");
+  assert.equal(shown.length, 1);
+  assert.equal(shown[0].window, window);
+  assert.deepEqual(shown[0].items, items);
+});
+
+test("a context menu without a window or an adapter resolves null", async () => {
+  const noWindow = fakeIpcMain();
+  registerAppHandlers({
+    ipcMain: noWindow,
+    windowFromEvent: () => undefined,
+    contextMenu: { show: () => Promise.resolve("never") },
+  });
+  assert.equal(
+    await noWindow.handlers.get("app:context-menu")({}, { items: [{ id: "a", label: "A" }] }),
+    null,
+  );
+
+  const noAdapter = fakeIpcMain();
+  registerAppHandlers({ ipcMain: noAdapter, windowFromEvent: () => fakeWindow() });
+  assert.equal(await noAdapter.handlers.get("app:context-menu")({}, { items: [] }), null);
+});

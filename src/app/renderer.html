@@ -10,8 +10,10 @@
     <script src="../theme/theme.js"></script>
     <script src="../shared/preferences.js"></script>
     <script src="../settings/settings.model.js"></script>
+    <script src="../layout/layout.model.js"></script>
     <script src="../theme/theme.boot.js"></script>
     <script src="../settings/settings.boot.js"></script>
+    <script src="../layout/layout.boot.js"></script>
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body>
@@ -77,6 +79,17 @@
             <div id="tag-list" class="sidebar-list"></div>
           </section>
         </nav>
+        <div
+          id="sidebar-resizer"
+          class="panel-resizer"
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Resize sidebar"
+          aria-valuemin="170"
+          aria-valuemax="500"
+          aria-valuenow="248"
+          tabindex="0"
+        ></div>
       </aside>
 
       <section class="note-list" aria-label="Notes">
@@ -93,6 +106,17 @@
         </header>
         <ul id="notes"></ul>
         <p id="list-status" class="sr-only" role="status"></p>
+        <div
+          id="note-list-resizer"
+          class="panel-resizer"
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Resize note list"
+          aria-valuemin="220"
+          aria-valuemax="500"
+          aria-valuenow="320"
+          tabindex="0"
+        ></div>
       </section>
 
       <main class="editor">
@@ -245,6 +269,9 @@
     <script src="../library/library.view.js"></script>
     <script src="../tags/tags.view.js"></script>
     <script src="../plugins/plugins.view.js"></script>
+    <script src="../layout/layout.view.js"></script>
+    <script src="../context-menu/context-menu.model.js"></script>
+    <script src="../context-menu/context-menu.view.js"></script>
     <script src="../menu/menu.view.js"></script>
     <script src="../palette/palette.view.js"></script>
     <script src="../transfer/transfer.view.js"></script>
