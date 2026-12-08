@@ -15,7 +15,37 @@
         ? global.matchMedia("(prefers-reduced-motion: reduce)")
         : { matches: false };
 
+    // The theme keeps its own storage, boot, and menu entries. The dialog only
+    // drives it, so there is one source of truth and no duplicated resolution.
+    const themes = context.themes ?? {
+      get: () => "system",
+      set: () => {},
+    };
+
+    const sections = elements.settingsSections ?? [];
+    const panes = elements.settingsPanes ?? [];
+    const themeInputs = elements.settingsTheme ?? [];
+
     let current = model.readSettings(storage, { systemReducedMotion: motionQuery.matches });
+
+    function showSection(name) {
+      for (const button of sections) {
+        const active = button.dataset.section === name;
+        button.setAttribute?.("aria-current", active ? "true" : "false");
+      }
+      for (const pane of panes) {
+        pane.hidden = pane.dataset.section !== name;
+      }
+      const active = sections.find((button) => button.dataset.section === name);
+      active?.focus?.();
+    }
+
+    function fillTheme() {
+      const mode = themes.get();
+      for (const input of themeInputs) {
+        input.checked = input.value === mode;
+      }
+    }
 
     function fill(settings) {
       elements.settingsEditorFontSize.value = String(settings.editorFontSize);
@@ -27,6 +57,7 @@
         : settings.reduceMotion
           ? "on"
           : "off";
+      fillTheme();
     }
 
     function readForm() {
@@ -56,7 +87,9 @@
       if (typeof elements.settingsDialog.showModal === "function") {
         elements.settingsDialog.showModal();
       }
-      elements.settingsEditorFontSize.focus?.();
+      // Focus only lands once the dialog is open; a control inside a closed
+      // dialog is not focusable, so the section comes after showModal.
+      showSection(sections[0]?.dataset.section ?? "general");
     }
 
     function close() {
@@ -65,8 +98,8 @@
 
     function reset() {
       apply(model.normalize({}, { systemReducedMotion: motionQuery.matches }));
+      themes.set("system");
       fill(current);
-      elements.settingsEditorFontSize.focus?.();
       return current;
     }
 
@@ -82,12 +115,27 @@
       elements.settingsLimitWidth,
       elements.settingsReduceMotion,
     ]) {
-      control.addEventListener("change", commit);
+      control?.addEventListener("change", commit);
     }
-    elements.settingsReset.addEventListener("click", () => {
+
+    for (const button of sections) {
+      button.addEventListener("click", () => {
+        showSection(button.dataset.section);
+      });
+    }
+
+    for (const input of themeInputs) {
+      input.addEventListener("change", () => {
+        if (input.checked) {
+          themes.set(input.value);
+        }
+      });
+    }
+
+    elements.settingsReset?.addEventListener("click", () => {
       reset();
     });
-    elements.settingsClose.addEventListener("click", () => {
+    elements.settingsClose?.addEventListener("click", () => {
       close();
     });
 
@@ -103,7 +151,15 @@
 
     apply(current, { persist: false });
 
-    return { apply, close, open, readForm, reset, state: () => current };
+    return {
+      apply,
+      close,
+      open,
+      readForm,
+      reset,
+      showSection,
+      state: () => current,
+    };
   }
 
   const api = { mount };

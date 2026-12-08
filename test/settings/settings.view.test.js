@@ -27,6 +27,10 @@ function fakeElement(props = {}) {
     addEventListener(type, handler) {
       listeners.set(type, handler);
     },
+    setAttribute(name, value) {
+      this.attributes ??= {};
+      this.attributes[name] = value;
+    },
     focus() {
       this.focused = true;
     },
@@ -36,13 +40,30 @@ function fakeElement(props = {}) {
   };
 }
 
-function createHarness({ stored = {}, systemReducedMotion = false } = {}) {
+const SECTION_NAMES = ["general", "themes", "editing", "preview"];
+
+function createHarness({
+  stored = {},
+  systemReducedMotion = false,
+  themeMode = "system",
+} = {}) {
   const values = new Map();
   const motionListeners = [];
   const media = {
     matches: systemReducedMotion,
     addEventListener: (type, handler) => motionListeners.push(handler),
   };
+
+  const sections = SECTION_NAMES.map((name) =>
+    fakeElement({ dataset: { section: name }, attributes: {} }),
+  );
+  const panes = SECTION_NAMES.map((name) => ({
+    dataset: { section: name },
+    hidden: name !== "general",
+  }));
+  const themeInputs = ["system", "light", "dark"].map((value) =>
+    fakeElement({ value, checked: false }),
+  );
 
   const elements = {
     settingsDialog: {
@@ -61,6 +82,19 @@ function createHarness({ stored = {}, systemReducedMotion = false } = {}) {
     settingsReduceMotion: fakeElement({ value: "system" }),
     settingsReset: fakeElement(),
     settingsClose: fakeElement(),
+    settingsSections: sections,
+    settingsPanes: panes,
+    settingsTheme: themeInputs,
+  };
+
+  const themes = {
+    mode: themeMode,
+    set(value) {
+      this.mode = value;
+    },
+    get() {
+      return this.mode;
+    },
   };
 
   const localStorage = storage(stored);
@@ -80,8 +114,20 @@ function createHarness({ stored = {}, systemReducedMotion = false } = {}) {
   vm.createContext(sandbox);
   vm.runInContext(VIEW_SOURCE, sandbox, { filename: "settings.view.js" });
 
-  const view = sandbox.noteworthySettingsView.mount({ elements });
-  return { elements, localStorage, media, motionListeners, values, view, sandbox };
+  const view = sandbox.noteworthySettingsView.mount({ elements, themes });
+  return {
+    elements,
+    localStorage,
+    media,
+    motionListeners,
+    panes,
+    sections,
+    themeInputs,
+    themes,
+    values,
+    view,
+    sandbox,
+  };
 }
 
 test("applies stored settings on mount without writing them back", () => {
@@ -100,6 +146,20 @@ test("applies stored settings on mount without writing them back", () => {
   ]);
 });
 
+test("open starts on the first section and focuses its row", () => {
+  const harness = createHarness();
+  harness.view.open();
+
+  assert.equal(harness.elements.settingsDialog.open, true);
+  assert.equal(harness.sections[0].attributes["aria-current"], "true");
+  assert.equal(harness.sections[2].attributes["aria-current"], "false");
+  assert.deepEqual(
+    harness.panes.map((pane) => pane.hidden),
+    [false, true, true, true],
+  );
+  assert.equal(harness.sections[0].focused, true);
+});
+
 test("open fills the dialog from the current settings", () => {
   const harness = createHarness({
     stored: {
@@ -109,10 +169,36 @@ test("open fills the dialog from the current settings", () => {
   });
   harness.view.open();
 
-  assert.equal(harness.elements.settingsDialog.open, true);
   assert.equal(harness.elements.settingsPreviewFontSize.value, "18");
   assert.equal(harness.elements.settingsReduceMotion.value, "off");
-  assert.equal(harness.elements.settingsEditorFontSize.focused, true);
+});
+
+test("clicking a section shows its pane and hides the rest", () => {
+  const harness = createHarness();
+  harness.view.open();
+
+  harness.sections[2].fire("click");
+
+  assert.deepEqual(
+    harness.panes.map((pane) => pane.hidden),
+    [true, true, false, true],
+  );
+  assert.equal(harness.sections[2].attributes["aria-current"], "true");
+  assert.equal(harness.sections[0].attributes["aria-current"], "false");
+});
+
+test("theme radios mirror the current theme and drive the theme adapter", () => {
+  const harness = createHarness({ themeMode: "dark" });
+  harness.view.open();
+
+  const byValue = (value) => harness.themeInputs.find((input) => input.value === value);
+  assert.equal(byValue("dark").checked, true);
+  assert.equal(byValue("light").checked, false);
+
+  byValue("light").checked = true;
+  byValue("light").fire("change");
+
+  assert.equal(harness.themes.mode, "light");
 });
 
 test("changing a size clamps it, applies it, and persists it", () => {
@@ -142,13 +228,14 @@ test("toggles apply through dataset flags", () => {
   assert.equal(harness.localStorage.entries()["noteworthy-editor-limit-width"], "on");
 });
 
-test("restore defaults persists the defaults and follows the system again", () => {
+test("restore defaults persists the defaults, follows the system, and resets the theme", () => {
   const harness = createHarness({
     stored: {
       "noteworthy-editor-font-size": "20",
       "noteworthy-reduce-motion": "off",
     },
     systemReducedMotion: true,
+    themeMode: "dark",
   });
   harness.view.open();
   harness.elements.settingsReset.fire("click");
@@ -156,6 +243,8 @@ test("restore defaults persists the defaults and follows the system again", () =
   assert.equal(harness.values.get("--editor-font-size"), "13px");
   assert.equal(harness.sandbox.document.documentElement.dataset.reduceMotion, "true");
   assert.equal(harness.localStorage.entries()["noteworthy-reduce-motion"], "system");
+  assert.equal(harness.themes.mode, "system");
+  assert.equal(harness.themeInputs.find((input) => input.value === "system").checked, true);
 });
 
 test("follows the system motion preference until an explicit choice is stored", () => {

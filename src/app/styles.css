@@ -1223,19 +1223,123 @@ button[aria-pressed="true"] {
   margin-inline: auto;
 }
 
-.settings-form {
+/* Preferences dialog: two panes, the shape Inkdrop uses, so a new section is a
+   row in the sidebar rather than a redesign. */
+
+.preferences[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.preferences {
+  width: min(760px, calc(100vw - 64px));
+  height: min(520px, calc(100vh - 80px));
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+  overflow: hidden;
+}
+
+.preferences::backdrop {
+  background: rgba(0, 0, 0, 0.35);
+}
+
+.preferences-header {
+  padding: 16px 20px 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.preferences-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.preferences-body {
+  display: grid;
+  grid-template-columns: 186px minmax(0, 1fr);
+  flex: 1;
+  min-height: 0;
+}
+
+.preferences-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px;
+  border-right: 1px solid var(--border);
+  background: var(--sidebar-bg);
+  overflow-y: auto;
+}
+
+.preferences-section {
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  text-align: left;
+}
+
+.preferences-section:hover {
+  background: var(--panel-muted);
+  color: var(--text);
+}
+
+.preferences-section[aria-current="true"] {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.preferences-panes {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 20px;
+  overflow-y: auto;
+}
+
+.preferences-pane {
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
 
-.settings-form .field {
+.preferences-pane[hidden] {
+  display: none;
+}
+
+.preferences-footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-top: 1px solid var(--border);
+}
+
+.preferences-footer .dialog-spacer {
+  flex: 1;
+}
+
+.preferences-hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.preferences .field {
   display: flex;
   flex-direction: column;
   gap: 5px;
 }
 
-.settings-form .field-label {
+.preferences .field-label {
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.05em;
@@ -1243,8 +1347,8 @@ button[aria-pressed="true"] {
   color: var(--muted);
 }
 
-.settings-form input[type="number"],
-.settings-form select {
+.preferences input[type="number"],
+.preferences select {
   padding: 6px 8px;
   border: 1px solid var(--control-border);
   border-radius: 7px;
@@ -1253,10 +1357,24 @@ button[aria-pressed="true"] {
   outline: none;
 }
 
-.settings-form input[type="number"]:focus,
-.settings-form select:focus {
+.preferences input[type="number"]:focus,
+.preferences select:focus {
   border-color: var(--accent);
   background: var(--panel);
+}
+
+.preferences-group {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.preferences-group legend {
+  padding: 0;
+  margin-bottom: 2px;
 }
 
 .settings-check {
@@ -1268,17 +1386,6 @@ button[aria-pressed="true"] {
 
 .settings-check input {
   accent-color: var(--accent);
-}
-
-.settings-form .dialog-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 6px;
-}
-
-.settings-form .dialog-spacer {
-  flex: 1;
 }
 
 /* The attribute wins over the media query, so an explicit "allow motion"

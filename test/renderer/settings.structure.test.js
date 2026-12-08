@@ -125,3 +125,43 @@ test("every text pair meets WCAG AA and control borders meet 3:1", () => {
     );
   }
 });
+
+test("the preferences dialog is a two-pane layout with matching sections and panes", () => {
+  const dialog = HTM.match(/<dialog id="settings-dialog"[\s\S]*?<\/dialog>/)?.[0];
+  assert.ok(dialog, "the preferences dialog exists");
+
+  const sections = [...dialog.matchAll(/class="preferences-section" data-section="([a-z]+)"/g)].map(
+    (match) => match[1],
+  );
+  const panes = [...dialog.matchAll(/class="preferences-pane" data-section="([a-z]+)"/g)].map(
+    (match) => match[1],
+  );
+
+  assert.deepEqual(sections, ["general", "themes", "editing", "preview"]);
+  assert.deepEqual(panes, sections);
+  assert.match(dialog, /<nav class="preferences-sidebar" aria-label="Preferences sections">/);
+});
+
+test("the themes pane offers the three theme modes as labelled radios", () => {
+  const dialog = HTM.match(/<dialog id="settings-dialog"[\s\S]*?<\/dialog>/)?.[0];
+  const values = [...dialog.matchAll(/<input type="radio" name="settings-theme" value="([a-z]+)"/g)].map(
+    (match) => match[1],
+  );
+  assert.deepEqual(values, ["system", "light", "dark"]);
+
+  const labels = dialog.match(/<label[\s\S]*?<\/label>/g) ?? [];
+  for (const value of values) {
+    assert.ok(
+      labels.some(
+        (block) =>
+          block.includes('name="settings-theme"') && block.includes(`value="${value}"`),
+      ),
+      `theme radio ${value} sits inside a label`,
+    );
+  }
+});
+
+test("the footer keeps the defaults and close actions inside the dialog", () => {
+  const dialog = HTM.match(/<dialog id="settings-dialog"[\s\S]*?<\/dialog>/)?.[0];
+  assert.match(dialog, /<footer class="preferences-footer">[\s\S]*id="settings-reset"[\s\S]*id="settings-close"/);
+});

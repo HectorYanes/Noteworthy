@@ -79,6 +79,9 @@ const elements = {
   settingsReduceMotion: document.getElementById("settings-reduce-motion"),
   settingsReset: document.getElementById("settings-reset"),
   settingsClose: document.getElementById("settings-close"),
+  settingsSections: [...document.querySelectorAll(".preferences-section")],
+  settingsPanes: [...document.querySelectorAll(".preferences-pane")],
+  settingsTheme: [...document.querySelectorAll('input[name="settings-theme"]')],
 };
 
 const store = createStore({
@@ -626,7 +629,13 @@ views.plugins = window.noteworthyPluginsView.mount(context);
 views.menu = window.noteworthyMenuView.mount(context);
 views.palette = window.noteworthyPaletteView.mount(context);
 views.transfer = window.noteworthyTransferView.mount(context);
-views.settings = window.noteworthySettingsView.mount({ elements });
+views.settings = window.noteworthySettingsView.mount({
+  elements,
+  themes: {
+    get: currentThemeMode,
+    set: (mode) => applyTheme(mode),
+  },
+});
 
 document.addEventListener("keydown", (event) => {
   if (views.palette.isOpen()) {
