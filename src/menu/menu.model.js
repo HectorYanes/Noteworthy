@@ -81,6 +81,8 @@
           { id: "theme-dark", label: "Dark", checked: themeMode === "dark" },
         ],
       },
+      separator(),
+      { id: "preferences", label: "Preferences…" },
     ];
 
     const navigate = [

@@ -9,7 +9,9 @@
     <title>Noteworthy</title>
     <script src="../theme/theme.js"></script>
     <script src="../shared/preferences.js"></script>
+    <script src="../settings/settings.model.js"></script>
     <script src="../theme/theme.boot.js"></script>
+    <script src="../settings/settings.boot.js"></script>
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body>
@@ -200,6 +202,54 @@
         </div>
       </form>
     </dialog>
+    <dialog id="settings-dialog" class="info-dialog settings-dialog" aria-labelledby="settings-title">
+      <h2 id="settings-title" class="info-dialog-title">Preferences</h2>
+      <div class="settings-form">
+        <label class="field">
+          <span class="field-label">Editor font size</span>
+          <input
+            id="settings-editor-font-size"
+            type="number"
+            min="11"
+            max="22"
+            step="1"
+            inputmode="numeric"
+          />
+        </label>
+        <label class="field">
+          <span class="field-label">Preview font size</span>
+          <input
+            id="settings-preview-font-size"
+            type="number"
+            min="12"
+            max="24"
+            step="0.5"
+            inputmode="decimal"
+          />
+        </label>
+        <label class="settings-check">
+          <input id="settings-line-wrapping" type="checkbox" />
+          <span>Wrap long lines in the editor</span>
+        </label>
+        <label class="settings-check">
+          <input id="settings-limit-width" type="checkbox" />
+          <span>Limit the reading width</span>
+        </label>
+        <label class="field">
+          <span class="field-label">Motion</span>
+          <select id="settings-reduce-motion">
+            <option value="system">Follow the system</option>
+            <option value="on">Reduce motion</option>
+            <option value="off">Allow motion</option>
+          </select>
+        </label>
+        <div class="dialog-actions">
+          <button id="settings-reset" type="button" class="text-button">Restore Defaults</button>
+          <span class="dialog-spacer"></span>
+          <button id="settings-close" type="button" class="text-button primary">Close</button>
+        </div>
+      </div>
+    </dialog>
     <dialog id="palette-dialog" class="palette" aria-labelledby="palette-title">
       <div class="palette-bar">
         <span id="palette-title" class="palette-title">Notes</span>
@@ -246,6 +296,7 @@
     <script src="../menu/menu.view.js"></script>
     <script src="../palette/palette.view.js"></script>
     <script src="../transfer/transfer.view.js"></script>
+    <script src="../settings/settings.view.js"></script>
     <script src="./renderer.js"></script>
   </body>
 </html>

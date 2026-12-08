@@ -71,6 +71,14 @@ const elements = {
   paletteResults: document.getElementById("palette-results"),
   paletteStatus: document.getElementById("palette-status"),
   paletteTitle: document.getElementById("palette-title"),
+  settingsDialog: document.getElementById("settings-dialog"),
+  settingsEditorFontSize: document.getElementById("settings-editor-font-size"),
+  settingsPreviewFontSize: document.getElementById("settings-preview-font-size"),
+  settingsLineWrapping: document.getElementById("settings-line-wrapping"),
+  settingsLimitWidth: document.getElementById("settings-limit-width"),
+  settingsReduceMotion: document.getElementById("settings-reduce-motion"),
+  settingsReset: document.getElementById("settings-reset"),
+  settingsClose: document.getElementById("settings-close"),
 };
 
 const store = createStore({
@@ -546,6 +554,8 @@ async function runMenuAction(id) {
       return applyTheme("light");
     case "theme-dark":
       return applyTheme("dark");
+    case "preferences":
+      return views.settings.open();
     case "navigate-all":
       return selectFilter("all", undefined);
     case "palette-notes":
@@ -616,6 +626,7 @@ views.plugins = window.noteworthyPluginsView.mount(context);
 views.menu = window.noteworthyMenuView.mount(context);
 views.palette = window.noteworthyPaletteView.mount(context);
 views.transfer = window.noteworthyTransferView.mount(context);
+views.settings = window.noteworthySettingsView.mount({ elements });
 
 document.addEventListener("keydown", (event) => {
   if (views.palette.isOpen()) {
