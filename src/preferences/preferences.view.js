@@ -62,7 +62,9 @@
       }
     });
 
-    settingsView.showSection("general");
+    // A page is always open: fill the controls from storage and focus the
+    // first section, the same work the dialog did in its open().
+    settingsView.open();
 
     return { elements, notify, view: settingsView };
   }
