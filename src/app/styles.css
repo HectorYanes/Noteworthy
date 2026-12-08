@@ -6,11 +6,15 @@
   --sidebar-bg: #ececf0;
   --border: #d9d9de;
   --text: #1c1c1f;
-  --muted: #70707a;
-  --accent: #2f6feb;
+  --muted: #6a6a73;
+  --accent: #2a63d4;
   --accent-soft: #e3ecff;
   --chip: #e6e6ec;
   --danger: #c8443a;
+  --control-border: #8a8a93;
+  --editor-font-size: 13px;
+  --preview-font-size: 14.5px;
+  --reading-width: 720px;
   --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Cantarell,
     "DejaVu Sans", sans-serif;
   --font-mono: "JetBrains Mono", "Fira Code", "Noto Sans Mono", "DejaVu Sans Mono",
@@ -32,6 +36,7 @@
   --accent-soft: #26314a;
   --chip: #2c2c34;
   --danger: #ff7b70;
+  --control-border: #6f6f7a;
 }
 
 * {
@@ -75,7 +80,7 @@ button:hover {
 }
 
 select {
-  border: 1px solid var(--border);
+  border: 1px solid var(--control-border);
   background: var(--panel);
   border-radius: 6px;
   padding: 5px 8px;
@@ -585,7 +590,7 @@ select {
   width: 100%;
   margin-top: 10px;
   padding: 7px 10px;
-  border: 1px solid transparent;
+  border: 1px solid var(--control-border);
   border-radius: 7px;
   background: var(--panel-muted);
   font-size: 13px;
@@ -739,7 +744,7 @@ select {
 }
 
 .meta-chip {
-  border: 1px solid var(--border);
+  border: 1px solid var(--control-border);
   background: var(--panel-muted);
   border-radius: 6px;
   padding: 3px 8px;
@@ -806,7 +811,7 @@ button[aria-pressed="true"] {
 
 .mode-toggle {
   display: inline-flex;
-  border: 1px solid var(--border);
+  border: 1px solid var(--control-border);
   border-radius: 7px;
   overflow: hidden;
 }
@@ -821,7 +826,7 @@ button[aria-pressed="true"] {
 }
 
 .mode-toggle button + button {
-  border-left: 1px solid var(--border);
+  border-left: 1px solid var(--control-border);
 }
 
 .mode-toggle button:hover {
@@ -859,7 +864,7 @@ button[aria-pressed="true"] {
 }
 
 #tag-input {
-  border: 1px solid var(--border);
+  border: 1px solid var(--control-border);
   background: var(--panel);
   border-radius: 6px;
   padding: 4px 8px;
@@ -909,15 +914,16 @@ button[aria-pressed="true"] {
   padding: 16px 0 16px 20px;
   border-left: 1px solid var(--border);
   line-height: 1.65;
-  font-size: 14.5px;
+  font-size: var(--preview-font-size);
 }
 
 .note-body {
   resize: none;
   outline: none;
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: var(--editor-font-size);
   line-height: 1.65;
+  white-space: pre-wrap;
 }
 
 .preview h1,
@@ -1025,7 +1031,7 @@ button[aria-pressed="true"] {
 }
 
 .info-dialog-close {
-  border: 1px solid var(--border);
+  border: 1px solid var(--control-border);
   background: var(--panel-muted);
   border-radius: 7px;
   padding: 6px 14px;
@@ -1064,7 +1070,7 @@ button[aria-pressed="true"] {
 .notebook-form select {
   width: 100%;
   padding: 7px 9px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--control-border);
   border-radius: 7px;
   background: var(--panel-muted);
   font-size: 13px;
@@ -1204,4 +1210,201 @@ button[aria-pressed="true"] {
   padding: 14px 10px;
   color: var(--muted);
   font-size: 13px;
+}
+
+[data-line-wrapping="off"] .note-body {
+  white-space: pre;
+  overflow-x: auto;
+}
+
+[data-limit-width="on"] .note-body,
+[data-limit-width="on"] .preview {
+  max-width: var(--reading-width);
+  margin-inline: auto;
+}
+
+/* Preferences window: the two-pane layout, rendered as its own document so the
+   window can be resized and moved like any other. */
+
+.preferences {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  background: var(--panel);
+  color: var(--text);
+  overflow: hidden;
+}
+
+.preferences-header {
+  padding: 16px 20px 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.preferences-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.preferences-body {
+  display: grid;
+  grid-template-columns: 186px minmax(0, 1fr);
+  flex: 1;
+  min-height: 0;
+}
+
+.preferences-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px;
+  border-right: 1px solid var(--border);
+  background: var(--sidebar-bg);
+  overflow-y: auto;
+}
+
+.preferences-section {
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  text-align: left;
+}
+
+.preferences-section:hover {
+  background: var(--panel-muted);
+  color: var(--text);
+}
+
+.preferences-section[aria-current="true"] {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.preferences-panes {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 20px;
+  overflow-y: auto;
+}
+
+.preferences-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.preferences-pane[hidden] {
+  display: none;
+}
+
+.preferences-footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-top: 1px solid var(--border);
+}
+
+.preferences-footer .dialog-spacer {
+  flex: 1;
+}
+
+.preferences-hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.preferences .field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.preferences .field-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.preferences input[type="number"],
+.preferences select {
+  padding: 6px 8px;
+  border: 1px solid var(--control-border);
+  border-radius: 7px;
+  background: var(--panel-muted);
+  font-size: 13px;
+  outline: none;
+}
+
+.preferences input[type="number"]:focus,
+.preferences select:focus {
+  border-color: var(--accent);
+  background: var(--panel);
+}
+
+.preferences input[type="number"] {
+  max-width: 140px;
+}
+
+.preferences select {
+  max-width: 240px;
+}
+
+.preferences-footer .text-button.primary {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.preferences-group {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.preferences-group legend {
+  padding: 0;
+  margin-bottom: 2px;
+}
+
+.settings-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.settings-check input {
+  accent-color: var(--accent);
+}
+
+/* The attribute wins over the media query, so an explicit "allow motion"
+   choice is not overridden by a system preference the user just dismissed. */
+:root[data-reduce-motion="true"] *,
+:root[data-reduce-motion="true"] *::before,
+:root[data-reduce-motion="true"] *::after {
+  transition-duration: 0.01ms !important;
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-reduce-motion="false"]) *,
+  :root:not([data-reduce-motion="false"]) *::before,
+  :root:not([data-reduce-motion="false"]) *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
 }

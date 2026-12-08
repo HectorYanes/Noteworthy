@@ -31,6 +31,12 @@ contextBridge.exposeInMainWorld("noteworthy", {
   exportPdf: (noteId) => ipcRenderer.invoke("transfer:export-pdf", { noteId }),
   printNote: (noteId) => ipcRenderer.invoke("transfer:print-note", { noteId }),
   getAppInfo: () => ipcRenderer.invoke("app:info"),
+  openPreferences: () => ipcRenderer.invoke("preferences:open"),
+  closePreferences: () => ipcRenderer.invoke("preferences:close"),
+  notifyPreferencesChanged: () => ipcRenderer.invoke("preferences:changed"),
+  onPreferencesChanged: (callback) => {
+    ipcRenderer.on("preferences:changed", () => callback());
+  },
   listPlugins: () => ipcRenderer.invoke("app:plugins"),
   windowCommand: (command) => ipcRenderer.invoke("app:window-command", command),
 });

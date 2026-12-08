@@ -21,6 +21,8 @@ const { CommandRegistry } = require("../plugins/commands");
 const { PluginHost } = require("../plugins/plugins.host");
 const { registerPluginHandlers } = require("../plugins/plugins.ipc");
 const { registerAppHandlers } = require("./app.ipc");
+const { createPreferencesController } = require("../preferences/preferences.window");
+const { registerPreferencesHandlers } = require("../preferences/preferences.ipc");
 const { start } = require("./shell");
 const { copyMissingUserData } = require("./user-data");
 
@@ -33,6 +35,7 @@ protocol.registerSchemesAsPrivileged([
 
 let store;
 let pluginHost;
+let preferences;
 
 function migrateLegacyUserData() {
   const oldDir = path.join(app.getPath("appData"), "my-ink-drop");
@@ -102,7 +105,7 @@ async function openShell() {
     windowFromEvent: (event) => BrowserWindow.fromWebContents(event.sender),
   });
 
-  return start({
+  const shell = start({
     createWindow(options) {
       const window = new BrowserWindow({
         ...options,
@@ -114,12 +117,29 @@ async function openShell() {
         },
       });
       return {
+        window,
         loadFile(file) {
           return window.loadFile(file);
         },
       };
     },
   });
+
+  preferences = createPreferencesController({
+    BrowserWindow,
+    mainWindow: shell.window,
+    file: path.join(__dirname, "..", "preferences", "preferences.html"),
+    icon: path.join(__dirname, "..", "..", "assets", "noteworthy-app-icon.png"),
+    preload: path.join(__dirname, "preload.js"),
+  });
+  registerPreferencesHandlers({
+    ipcMain,
+    preferences,
+    allWindows: () => BrowserWindow.getAllWindows(),
+    windowFromEvent: (event) => BrowserWindow.fromWebContents(event.sender),
+  });
+
+  return shell;
 }
 
 function closeStore() {

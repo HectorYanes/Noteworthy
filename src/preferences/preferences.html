@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data: noteworthy-file:"
+    />
+    <title>Preferences</title>
+    <link rel="stylesheet" href="../app/styles.css" />
+    <script src="../shared/preferences.js"></script>
+    <script src="../theme/theme.js"></script>
+    <script src="../settings/settings.model.js"></script>
+    <script src="../theme/theme.boot.js"></script>
+    <script src="../settings/settings.boot.js"></script>
+  </head>
+  <body>
+    <main class="preferences" aria-labelledby="settings-title">
+      <header class="preferences-header">
+        <h1 id="settings-title" class="preferences-title">Preferences</h1>
+      </header>
+      <div class="preferences-body">
+        <nav class="preferences-sidebar" aria-label="Preferences sections">
+          <button type="button" class="preferences-section" data-section="general" aria-current="true">
+            General
+          </button>
+          <button type="button" class="preferences-section" data-section="themes" aria-current="false">
+            Themes
+          </button>
+          <button type="button" class="preferences-section" data-section="editing" aria-current="false">
+            Editing
+          </button>
+          <button type="button" class="preferences-section" data-section="preview" aria-current="false">
+            Preview
+          </button>
+        </nav>
+        <div class="preferences-panes">
+          <section class="preferences-pane" data-section="general" aria-label="General">
+            <label class="field">
+              <span class="field-label">Motion</span>
+              <select id="settings-reduce-motion">
+                <option value="system">Follow the system</option>
+                <option value="on">Reduce motion</option>
+                <option value="off">Allow motion</option>
+              </select>
+            </label>
+            <p class="preferences-hint">
+              Motion follows the system unless you choose otherwise. Reduce motion turns off
+              transitions and animations.
+            </p>
+          </section>
+          <section class="preferences-pane" data-section="themes" aria-label="Themes" hidden>
+            <fieldset class="preferences-group">
+              <legend class="field-label">Theme</legend>
+              <label class="settings-check">
+                <input type="radio" name="settings-theme" value="system" />
+                <span>Follow the system</span>
+              </label>
+              <label class="settings-check">
+                <input type="radio" name="settings-theme" value="light" />
+                <span>Light</span>
+              </label>
+              <label class="settings-check">
+                <input type="radio" name="settings-theme" value="dark" />
+                <span>Dark</span>
+              </label>
+            </fieldset>
+          </section>
+          <section class="preferences-pane" data-section="editing" aria-label="Editing" hidden>
+            <label class="field">
+              <span class="field-label">Editor font size</span>
+              <input
+                id="settings-editor-font-size"
+                type="number"
+                min="11"
+                max="22"
+                step="1"
+                inputmode="numeric"
+              />
+            </label>
+            <label class="settings-check">
+              <input id="settings-line-wrapping" type="checkbox" />
+              <span>Wrap long lines</span>
+            </label>
+            <label class="settings-check">
+              <input id="settings-limit-width" type="checkbox" />
+              <span>Limit the reading width</span>
+            </label>
+          </section>
+          <section class="preferences-pane" data-section="preview" aria-label="Preview" hidden>
+            <label class="field">
+              <span class="field-label">Preview font size</span>
+              <input
+                id="settings-preview-font-size"
+                type="number"
+                min="12"
+                max="24"
+                step="0.5"
+                inputmode="decimal"
+              />
+            </label>
+          </section>
+        </div>
+      </div>
+      <footer class="preferences-footer">
+        <button id="settings-reset" type="button" class="text-button">Restore Defaults</button>
+        <span class="dialog-spacer"></span>
+        <button id="settings-close" type="button" class="text-button primary">Close</button>
+      </footer>
+    </main>
+    <script src="../settings/settings.view.js"></script>
+    <script src="./preferences.view.js"></script>
+  </body>
+</html>

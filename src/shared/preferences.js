@@ -28,7 +28,20 @@
     }
   }
 
-  const api = { readPreference };
+  function writePreference(storage, key, value) {
+    if (!storage) {
+      return false;
+    }
+
+    try {
+      storage.setItem(key, String(value));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  const api = { readPreference, writePreference };
 
   if (typeof module !== "undefined" && module.exports) {
     module.exports = api;

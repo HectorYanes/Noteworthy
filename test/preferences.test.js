@@ -1,7 +1,7 @@
 const assert = require("node:assert/strict");
 const test = require("node:test");
 
-const { readPreference } = require("../src/shared/preferences");
+const { readPreference, writePreference } = require("../src/shared/preferences");
 
 function storage(initial = {}, { fail = false } = {}) {
   const entries = new Map(Object.entries(initial));
@@ -41,4 +41,12 @@ test("returns undefined when neither key exists", () => {
 test("survives unavailable storage", () => {
   assert.equal(readPreference(storage({}, { fail: true }), "a", "b"), undefined);
   assert.equal(readPreference(undefined, "a", "b"), undefined);
+});
+
+test("writes a preference as text and reports failure instead of throwing", () => {
+  const store = storage();
+  assert.equal(writePreference(store, "noteworthy-editor-font-size", 13), true);
+  assert.equal(store.entries()["noteworthy-editor-font-size"], "13");
+  assert.equal(writePreference(storage({}, { fail: true }), "a", "b"), false);
+  assert.equal(writePreference(undefined, "a", "b"), false);
 });
