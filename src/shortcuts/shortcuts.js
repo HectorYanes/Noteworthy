@@ -22,12 +22,16 @@
       return null;
     }
 
+    if (input.shiftKey && key === "d") {
+      return ACTIONS.distractionFree;
+    }
+    // Some layouts reach "/" only with Shift (Spanish ISO uses Shift+7), so the
+    // slash shortcut accepts either state instead of failing there.
     if (key === "/") {
       return ACTIONS.toggleSidebar;
     }
-
     if (input.shiftKey) {
-      return key === "d" ? ACTIONS.distractionFree : null;
+      return null;
     }
     if (key === "e") {
       return ACTIONS.toggleMode;
