@@ -14,7 +14,7 @@ const { registerTemplateHandlers } = require("../templates/templates.ipc");
 const { registerTransferHandlers } = require("../transfer/transfer.ipc");
 const { FilesService } = require("../files/files.service");
 const { FilesRepository } = require("../files/files.repository");
-const { registerFileProtocol } = require("../files/files.adapter");
+const { FILE_SCHEME_PRIVILEGES, registerFileProtocol } = require("../files/files.adapter");
 const { FILE_SCHEME } = require("../files/file-url");
 const { createPrinter } = require("../transfer/print.adapter");
 const { CommandRegistry } = require("../plugins/commands");
@@ -27,7 +27,7 @@ const { copyMissingUserData } = require("./user-data");
 protocol.registerSchemesAsPrivileged([
   {
     scheme: FILE_SCHEME,
-    privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true },
+    privileges: FILE_SCHEME_PRIVILEGES,
   },
 ]);
 

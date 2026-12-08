@@ -35,6 +35,19 @@ test("images allow the attachment scheme and https, nothing broader", () => {
   assert.doesNotMatch(images, /\bdata:/);
 });
 
+test("every script tag loads a file", () => {
+  const tags = html.match(/<script[^>]*>/g) ?? [];
+  assert.ok(tags.length > 0, "renderer.html loads scripts");
+  for (const tag of tags) {
+    assert.match(tag, /\ssrc="/, `script tag loads a file: ${tag}`);
+  }
+});
+
+test("no inline event handler or javascript url sneaks past script-src", () => {
+  assert.doesNotMatch(html, /\son[a-z]+\s*=/i);
+  assert.doesNotMatch(html, /javascript:/i);
+});
+
 test("the theme bootstrap is a file, so no inline script is blocked", () => {
   assert.doesNotMatch(html, /<script>\s/, "no inline script survives the policy");
   assert.match(html, /<script src="\.\.\/theme\/theme\.boot\.js"><\/script>/);
