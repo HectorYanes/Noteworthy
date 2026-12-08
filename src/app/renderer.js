@@ -9,6 +9,7 @@ const themeApi = window.noteworthyTheme;
 const editorModeApi = window.noteworthyEditorMode;
 const shortcuts = window.noteworthyShortcuts;
 const preferences = window.noteworthyPreferences;
+const appMenu = window.noteworthyAppMenu;
 const { createStore } = window.noteworthyStore;
 
 const isMac = /Mac|iPhone|iPad|iPod/.test(navigator.platform ?? "");
@@ -613,8 +614,18 @@ async function runMenuAction(id) {
       if (id.startsWith("navigate-book:")) {
         return selectFilter("book", id.slice("navigate-book:".length));
       }
-      return undefined;
+      return applyFormatAction(id);
   }
+}
+
+function applyFormatAction(id) {
+  const action = appMenu.formatAction(id);
+  if (!action) {
+    return undefined;
+  }
+  return action.kind === "prefix"
+    ? views.editor.formatLines(action.prefix)
+    : views.editor.insertTemplate(action.block, action.select);
 }
 
 async function runContextMenuAction(id, data = {}) {
