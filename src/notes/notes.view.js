@@ -138,6 +138,7 @@
           }
 
           button.append(meta);
+          button.dataset.noteId = note._id;
           button.addEventListener("click", () => {
             actions.openNote(note._id).catch(reportError);
           });

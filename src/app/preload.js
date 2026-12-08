@@ -38,5 +38,6 @@ contextBridge.exposeInMainWorld("noteworthy", {
     ipcRenderer.on("preferences:changed", () => callback());
   },
   listPlugins: () => ipcRenderer.invoke("app:plugins"),
+  showContextMenu: (payload) => ipcRenderer.invoke("app:context-menu", payload),
   windowCommand: (command) => ipcRenderer.invoke("app:window-command", command),
 });

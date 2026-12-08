@@ -261,14 +261,19 @@ function closeEditor() {
   views.tags.render();
 }
 
-async function deleteNote() {
+async function deleteNote(noteId) {
   const state = store.get();
-  if (!state.selectedNote) {
+  const target = noteId
+    ? state.allNotes.find((note) => note._id === noteId)
+    : state.selectedNote;
+  if (!target) {
     return;
   }
   await flushSave();
-  await notesApi.trashNotes([state.selectedNote._id]);
-  closeEditor();
+  await notesApi.trashNotes([target._id]);
+  if (store.get().selectedNote?._id === target._id) {
+    closeEditor();
+  }
   await refreshLibrary();
   views.library.render();
   views.notes.render();
@@ -339,15 +344,20 @@ async function applyTemplate() {
   views.tags.render();
 }
 
-async function togglePin() {
+async function togglePin(noteId) {
   const state = store.get();
-  if (!state.selectedNote) {
+  const target = noteId
+    ? state.allNotes.find((note) => note._id === noteId)
+    : state.selectedNote;
+  if (!target) {
     return;
   }
   await flushSave();
-  const updated = await notesApi.setPinned(state.selectedNote._id, !state.selectedNote.pinned);
-  store.set({ selectedNote: updated });
-  views.editor.setPin(updated.pinned);
+  const updated = await notesApi.setPinned(target._id, !target.pinned);
+  if (store.get().selectedNote?._id === updated._id) {
+    store.set({ selectedNote: updated });
+    views.editor.setPin(updated.pinned);
+  }
   updateNoteInList(updated);
 }
 
@@ -417,30 +427,35 @@ async function updateNotebook(id, changes) {
   return book;
 }
 
-async function duplicateNote() {
+async function duplicateNote(noteId) {
   const state = store.get();
-  if (!state.selectedNote) {
+  const target = noteId
+    ? state.allNotes.find((note) => note._id === noteId)
+    : state.selectedNote;
+  if (!target) {
     return;
   }
   await flushSave();
-  const copy = await notesApi.duplicateNote(state.selectedNote._id);
+  const copy = await notesApi.duplicateNote(target._id);
   await reloadNotebooks();
   await openNote(copy._id);
 }
 
-async function moveNoteToBook(bookId) {
+async function moveNoteToBook(bookId, noteId) {
   const state = store.get();
-  if (!state.selectedNote || !bookId) {
-    return;
-  }
-  if (state.selectedNote.bookId === bookId) {
+  const target = noteId
+    ? state.allNotes.find((note) => note._id === noteId)
+    : state.selectedNote;
+  if (!target || !bookId || target.bookId === bookId) {
     return;
   }
 
   await flushSave();
-  const [moved] = await notesApi.moveNotesToBook([state.selectedNote._id], bookId);
-  store.set({ selectedNote: moved });
-  views.editor.renderMeta(moved);
+  const [moved] = await notesApi.moveNotesToBook([target._id], bookId);
+  if (store.get().selectedNote?._id === moved._id) {
+    store.set({ selectedNote: moved });
+    views.editor.renderMeta(moved);
+  }
   await reloadNotebooks();
 }
 
@@ -602,6 +617,35 @@ async function runMenuAction(id) {
   }
 }
 
+async function runContextMenuAction(id, data = {}) {
+  if (id.startsWith("move-note:")) {
+    return moveNoteToBook(id.slice("move-note:".length), data.note?._id);
+  }
+  if (id.startsWith("filter-tag:")) {
+    return selectFilter("tag", id.slice("filter-tag:".length));
+  }
+  if (id.startsWith("remove-tag:")) {
+    return removeTag(id.slice("remove-tag:".length));
+  }
+
+  switch (id) {
+    case "new-sub-notebook":
+      return views.library.openDialog(undefined, { parentBookId: data.book?._id });
+    case "notebook-settings":
+      return views.library.openDialog(data.book?._id);
+    case "delete-notebook":
+      return views.library.requestDelete(data.book?._id);
+    case "duplicate-note":
+      return duplicateNote(data.note?._id);
+    case "pin-note":
+      return togglePin(data.note?._id);
+    case "trash-note":
+      return deleteNote(data.note?._id);
+    default:
+      return undefined;
+  }
+}
+
 const actions = {
   addTagFromInput,
   applyTemplate,
@@ -625,6 +669,7 @@ const actions = {
   openNote,
   removeTag,
   restoreNote,
+  runContextMenuAction,
   runMenuAction,
   scheduleSave,
   selectFilter,
@@ -643,6 +688,7 @@ views.library = window.noteworthyLibraryView.mount(context);
 views.tags = window.noteworthyTagsView.mount(context);
 views.plugins = window.noteworthyPluginsView.mount(context);
 views.layout = window.noteworthyLayoutView.mount(context);
+views.contextMenu = window.noteworthyContextMenuView.mount(context);
 views.menu = window.noteworthyMenuView.mount(context);
 views.palette = window.noteworthyPaletteView.mount(context);
 views.transfer = window.noteworthyTransferView.mount(context);

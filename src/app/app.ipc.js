@@ -2,8 +2,24 @@
 
 const WINDOW_COMMANDS = new Set(["minimize", "reload", "toggle-devtools", "close"]);
 
-function registerAppHandlers({ ipcMain, appVersion = "0.0.1", windowFromEvent } = {}) {
+function registerAppHandlers({
+  ipcMain,
+  appVersion = "0.0.1",
+  windowFromEvent,
+  contextMenu,
+} = {}) {
   ipcMain.handle("app:info", () => ({ name: "Noteworthy", version: appVersion }));
+
+  ipcMain.handle("app:context-menu", async (event, payload) => {
+    if (!contextMenu) {
+      return null;
+    }
+    const window = windowFromEvent?.(event);
+    if (!window) {
+      return null;
+    }
+    return contextMenu.show({ window, items: payload?.items });
+  });
 
   ipcMain.handle("app:window-command", (event, command) => {
     if (!WINDOW_COMMANDS.has(command)) {

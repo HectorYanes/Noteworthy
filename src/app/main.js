@@ -21,6 +21,7 @@ const { CommandRegistry } = require("../plugins/commands");
 const { PluginHost } = require("../plugins/plugins.host");
 const { registerPluginHandlers } = require("../plugins/plugins.ipc");
 const { registerAppHandlers } = require("./app.ipc");
+const { createContextMenuAdapter } = require("./context-menu.adapter");
 const { createPreferencesController } = require("../preferences/preferences.window");
 const { registerPreferencesHandlers } = require("../preferences/preferences.ipc");
 const { start } = require("./shell");
@@ -103,6 +104,7 @@ async function openShell() {
     ipcMain,
     appVersion: app.getVersion(),
     windowFromEvent: (event) => BrowserWindow.fromWebContents(event.sender),
+    contextMenu: createContextMenuAdapter({ Menu }),
   });
 
   const shell = start({

@@ -54,6 +54,7 @@
     function notebookRow(book, depth, count) {
       const row = element("div", { className: "notebook-row" });
       row.style.setProperty("--notebook-depth", String(depth));
+      row.dataset.bookId = book._id;
 
       const active = isActiveFilter("book", book._id);
       const button = element("button", {
@@ -101,7 +102,7 @@
       return filter.kind === kind && filter.value === value;
     }
 
-    function openDialog(id) {
+    function openDialog(id, defaults = {}) {
       const state = store.get();
       const book = id ? state.notebooks.find((item) => item._id === id) : undefined;
 
@@ -123,7 +124,7 @@
           .filter((item) => !excluded.has(item._id))
           .map((item) => option(item._id, item.name)),
       );
-      elements.notebookParent.value = book?.parentBookId ?? "";
+      elements.notebookParent.value = book?.parentBookId ?? defaults.parentBookId ?? "";
 
       elements.notebookIcon.replaceChildren(
         option("", "Default"),
@@ -162,31 +163,44 @@
       elements.notebookDialog.close();
     }
 
-    async function deleteNotebook() {
-      if (dialogState.mode !== "edit") {
-        return;
-      }
+    function confirmDelete(book) {
       const state = store.get();
-      const book = state.notebooks.find((item) => item._id === dialogState.id);
-      if (!book) {
-        return;
-      }
-
       const noteCount = state.allNotes.filter((note) => note.bookId === book._id).length;
       const message =
         `Delete "${book.name}"? ${noteCount} note${noteCount === 1 ? "" : "s"} ` +
         "move to Inbox and child notebooks move up one level.";
-      if (typeof window.confirm === "function" && !window.confirm(message)) {
-        return;
+      return typeof window.confirm !== "function" || window.confirm(message);
+    }
+
+    async function deleteNotebookById(id, onError) {
+      const book = store.get().notebooks.find((item) => item._id === id);
+      if (!book || book._id === "book:inbox") {
+        return false;
+      }
+      if (!confirmDelete(book)) {
+        return false;
       }
 
       try {
         await actions.deleteNotebook(book._id);
       } catch (error) {
-        showDialogError(error);
+        onError(error);
+        return false;
+      }
+      return true;
+    }
+
+    async function deleteNotebook() {
+      if (dialogState.mode !== "edit") {
         return;
       }
-      elements.notebookDialog.close();
+      if (await deleteNotebookById(dialogState.id, showDialogError)) {
+        elements.notebookDialog.close();
+      }
+    }
+
+    async function requestDelete(id) {
+      return deleteNotebookById(id, reportError);
     }
 
     function render() {
@@ -230,6 +244,7 @@
             iconName: "hash",
             isActive: isActiveFilter("tag", tag._id),
           });
+          button.dataset.tagId = tag._id;
           button.addEventListener("click", () => {
             actions.selectFilter("tag", tag._id).catch(reportError);
           });
@@ -257,7 +272,7 @@
     elements.notebookForm.addEventListener("submit", saveNotebook);
     elements.notebookDelete.addEventListener("click", deleteNotebook);
 
-    return { openDialog, render };
+    return { openDialog, render, requestDelete };
   }
 
   const api = { STATUS_ITEMS, mount };
