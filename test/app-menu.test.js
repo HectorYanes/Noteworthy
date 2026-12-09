@@ -327,6 +327,14 @@ test("every block format entry maps to a transform and nothing is dead", () => {
 
 test("every format id resolves to the transform that inserts its syntax", () => {
   for (const [id, prefix] of Object.entries(FORMAT_PREFIXES)) {
+    if (id === "format-task-list") {
+      assert.deepEqual(formatAction(id), {
+        kind: "prefix",
+        prefix,
+        pattern: /^\s*[-*+]\s\[[ xX]\]\s/,
+      });
+      continue;
+    }
     assert.deepEqual(formatAction(id), { kind: "prefix", prefix });
   }
 
@@ -341,4 +349,40 @@ test("every format id resolves to the transform that inserts its syntax", () => 
   });
   assert.equal(formatAction("format-bold"), null);
   assert.equal(formatAction("navigate-all"), null);
+});
+
+test("the task list format normalizes a checked item instead of doubling it", () => {
+  const pattern = formatAction("format-task-list").pattern;
+
+  assert.deepEqual(applyLinePrefix("- [x] done", 0, 0, "- [ ] ", pattern), {
+    value: "- [ ] done",
+    selectionStart: 0,
+    selectionEnd: 10,
+  });
+
+  assert.deepEqual(applyLinePrefix("* [X] done", 0, 0, "- [ ] ", pattern), {
+    value: "- [ ] done",
+    selectionStart: 0,
+    selectionEnd: 10,
+  });
+
+  assert.deepEqual(applyLinePrefix("- [ ] done", 0, 0, "- [ ] ", pattern), {
+    value: "done",
+    selectionStart: 0,
+    selectionEnd: 4,
+  });
+
+  assert.deepEqual(applyLinePrefix("- [x] one\ntwo", 0, 11, "- [ ] ", pattern), {
+    value: "- [ ] one\n- [ ] two",
+    selectionStart: 0,
+    selectionEnd: 19,
+  });
+});
+
+test("a prefix with no pattern keeps the literal toggle", () => {
+  assert.deepEqual(applyLinePrefix("- [ ] done", 0, 0, "- "), {
+    value: "[ ] done",
+    selectionStart: 0,
+    selectionEnd: 8,
+  });
 });

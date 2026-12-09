@@ -193,7 +193,8 @@
   }
 
   // Consecutive ">" lines are one blockquote, and a blank ">" starts a new
-  // paragraph. Grouping is what lets a callout carry a body at all.
+  // paragraph. Grouping is what lets a callout carry a body at all. A quote
+  // made only of blank lines keeps the empty paragraph it rendered before.
   function quoteParagraphs(parts) {
     const groups = [];
     let current = [];
@@ -210,6 +211,9 @@
     }
     if (current.length > 0) {
       groups.push(current.join(" "));
+    }
+    if (groups.length === 0 && parts.length > 0) {
+      groups.push("");
     }
 
     return groups.map((text) => `<p>${renderInline(text)}</p>`).join("");

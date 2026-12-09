@@ -624,7 +624,7 @@ function applyFormatAction(id) {
     return undefined;
   }
   return action.kind === "prefix"
-    ? views.editor.formatLines(action.prefix)
+    ? views.editor.formatLines(action.prefix, action.pattern)
     : views.editor.insertTemplate(action.block, action.select);
 }
 

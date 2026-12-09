@@ -208,7 +208,7 @@
     }
 
     // Block formats cannot wrap a selection, so they rewrite whole lines.
-    function formatLines(prefix) {
+    function formatLines(prefix, pattern) {
       const target = elements.noteBody;
       target.focus();
       commit(
@@ -217,6 +217,7 @@
           target.selectionStart,
           target.selectionEnd,
           prefix,
+          pattern,
         ),
       );
     }

@@ -232,3 +232,15 @@ test("renders a document that mixes tables, task lists and callouts", () => {
   assert.match(html, /<li class="task-item"><label><input type="checkbox" disabled checked> map the pipeline/);
   assert.match(html, /<blockquote class="callout callout-tip">/);
 });
+
+test("a quote made only of markers keeps the empty paragraph it rendered before", () => {
+  assert.equal(renderMarkdown(">"), "<blockquote><p></p></blockquote>");
+  assert.equal(renderMarkdown("> "), "<blockquote><p></p></blockquote>");
+});
+
+test("a callout without a body renders no body paragraph", () => {
+  assert.equal(
+    renderMarkdown("> [!NOTE]"),
+    '<blockquote class="callout callout-note"><p class="callout-title">Note</p></blockquote>',
+  );
+});

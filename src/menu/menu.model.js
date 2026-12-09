@@ -201,8 +201,10 @@
 
   // Block-level formatting cannot wrap a selection the way applyFormat does: a
   // heading or a bullet is a line prefix. Applying the same prefix twice
-  // restores the original text, so the menu entry behaves as a toggle.
-  function applyLinePrefix(value, start, end, prefix) {
+  // restores the original text, so the menu entry behaves as a toggle. A
+  // `pattern` names equivalents of the prefix that are not the literal string
+  // (a checked task item still is one), and those normalize to `prefix`.
+  function applyLinePrefix(value, start, end, prefix, pattern) {
     const text = String(value ?? "");
     const from = Math.max(0, Math.min(Number(start) || 0, text.length));
     const to = Math.max(from, Math.min(Number(end) || from, text.length));
@@ -210,10 +212,16 @@
     const newline = text.indexOf("\n", to);
     const lineEnd = newline === -1 ? text.length : newline;
 
+    const marker = pattern instanceof RegExp ? pattern : null;
     const lines = text.slice(lineStart, lineEnd).split("\n");
     const allPrefixed = lines.every((line) => line.startsWith(prefix));
     const next = lines
-      .map((line) => (allPrefixed ? line.slice(prefix.length) : prefix + line))
+      .map((line) => {
+        if (allPrefixed) {
+          return line.slice(prefix.length);
+        }
+        return marker ? prefix + line.replace(marker, "") : prefix + line;
+      })
       .join("\n");
 
     return {
@@ -264,6 +272,11 @@
     CALLOUT_TYPES.map((type) => [`format-callout-${type.toLowerCase()}`, type]),
   );
 
+  // Prefixes whose existing form the line can already carry in another shape.
+  const FORMAT_PATTERNS = {
+    "format-task-list": /^\s*[-*+]\s\[[ xX]\]\s/,
+  };
+
   function calloutBlock(type) {
     return `> [!${type}]\n> `;
   }
@@ -272,7 +285,10 @@
   // the text transforms can never drift apart.
   function formatAction(id) {
     if (Object.hasOwn(FORMAT_PREFIXES, id)) {
-      return { kind: "prefix", prefix: FORMAT_PREFIXES[id] };
+      const pattern = FORMAT_PATTERNS[id];
+      return pattern
+        ? { kind: "prefix", prefix: FORMAT_PREFIXES[id], pattern }
+        : { kind: "prefix", prefix: FORMAT_PREFIXES[id] };
     }
     if (Object.hasOwn(FORMAT_CALLOUTS, id)) {
       return { kind: "block", block: calloutBlock(FORMAT_CALLOUTS[id]) };
