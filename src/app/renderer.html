@@ -226,6 +226,14 @@
         </div>
       </form>
     </dialog>
+    <dialog id="tag-dialog" class="info-dialog tag-dialog" aria-labelledby="tag-dialog-title">
+      <h2 id="tag-dialog-title" class="info-dialog-title">Tag Settings</h2>
+      <div id="tag-color-grid" class="tag-color-grid" role="group" aria-label="Tag colour"></div>
+      <div class="dialog-actions">
+        <span class="dialog-spacer"></span>
+        <button id="tag-dialog-close" type="button" class="text-button">Close</button>
+      </div>
+    </dialog>
     <dialog id="palette-dialog" class="palette" aria-labelledby="palette-title">
       <div class="palette-bar">
         <span id="palette-title" class="palette-title">Notes</span>
@@ -251,6 +259,7 @@
     <script src="../files/file-url.js"></script>
     <script src="../shared/markdown.js"></script>
     <script src="../shared/note-view.js"></script>
+    <script src="../shared/tag-colors.js"></script>
     <script src="../editor/editor-mode.js"></script>
     <script src="../shortcuts/shortcuts.js"></script>
     <script src="../menu/menu.model.js"></script>

@@ -9,22 +9,7 @@ const {
   throwIfInvalid,
 } = require("../shared/validation");
 
-const TAG_COLORS = [
-  "default",
-  "red",
-  "orange",
-  "yellow",
-  "olive",
-  "green",
-  "teal",
-  "blue",
-  "violet",
-  "purple",
-  "pink",
-  "brown",
-  "grey",
-  "black",
-];
+const { TAG_COLORS } = require("../shared/tag-colors");
 
 function validateTag(doc) {
   if (!isPlainObject(doc)) {

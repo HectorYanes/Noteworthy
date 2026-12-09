@@ -124,7 +124,13 @@
             .map((tagId) => state.tags.find((tag) => tag._id === tagId))
             .find(Boolean);
           if (firstTag) {
-            meta.append(element("span", { className: "note-tag", text: firstTag.name }));
+            meta.append(
+              element("span", {
+                className: "note-tag",
+                text: firstTag.name,
+                dataset: global.noteworthyTagColors.tagColorDataset(firstTag.color),
+              }),
+            );
           }
 
           if (note.pinned) {

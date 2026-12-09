@@ -42,6 +42,16 @@ class TagsService {
     });
   }
 
+  // The repository validates the colour against the palette, so an unknown
+  // value fails before anything is written.
+  setColor(tagId, color) {
+    const tag = this.tags.get(tagId);
+    if (!tag) {
+      throw new Error(`Tag not found: ${tagId}`);
+    }
+    return this.tags.put({ ...tag, color, updatedAt: this.now() });
+  }
+
   removeTag(noteId, tagId) {
     const note = this.#note(noteId);
     return this.#save(note, { tags: note.tags.filter((id) => id !== tagId) });

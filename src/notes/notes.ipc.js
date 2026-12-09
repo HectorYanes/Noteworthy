@@ -16,6 +16,7 @@ const CHANNELS = [
   "documents:list-tags",
   "documents:add-tag",
   "documents:remove-tag",
+  "documents:set-tag-color",
 ];
 
 function registerDocumentHandlers({ ipcMain, service, tagsService, notebooksService }) {
@@ -57,6 +58,9 @@ function registerDocumentHandlers({ ipcMain, service, tagsService, notebooksServ
   );
   ipcMain.handle("documents:remove-tag", (_event, { noteId, tagId }) =>
     tagsService.removeTag(noteId, tagId),
+  );
+  ipcMain.handle("documents:set-tag-color", (_event, { tagId, color } = {}) =>
+    tagsService.setColor(tagId, color),
   );
 }
 

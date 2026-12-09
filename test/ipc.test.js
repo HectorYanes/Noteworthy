@@ -161,3 +161,14 @@ test("trashes, restores, and empties notes over the bridge", () => {
   assert.equal(bridge.invoke("documents:empty-trash"), 1);
   assert.throws(() => bridge.invoke("documents:get-note", note._id), /Note not found/);
 });
+
+test("serves a tag colour over the bridge", () => {
+  const bridge = createBridge();
+  const note = bridge.invoke("documents:create-note", { bookId: "book:inbox", title: "Tagged" });
+  const tagged = bridge.invoke("documents:add-tag", { noteId: note._id, name: "work" });
+  const tagId = tagged.tags[0];
+
+  const updated = bridge.invoke("documents:set-tag-color", { tagId, color: "teal" });
+  assert.equal(updated.color, "teal");
+  assert.equal(bridge.invoke("documents:list-tags")[0].color, "teal");
+});

@@ -78,6 +78,8 @@
     }
     return [
       { id: `filter-tag:${tag._id}`, label: "Filter by Tag" },
+      { id: `tag-settings:${tag._id}`, label: "Tag Settings\u2026" },
+      separator(),
       { id: `remove-tag:${tag._id}`, label: "Remove Tag", enabled: Boolean(noteHasTag) },
     ];
   }

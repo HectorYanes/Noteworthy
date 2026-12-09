@@ -15,6 +15,9 @@
     removeTag(noteId, tagId) {
       return bridge().removeTag(noteId, tagId);
     },
+    setTagColor(tagId, color) {
+      return bridge().setTagColor(tagId, color);
+    },
   };
 
   if (typeof module !== "undefined" && module.exports) {
