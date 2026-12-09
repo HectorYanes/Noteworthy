@@ -115,8 +115,14 @@ test("builds tag actions and gates removal on the open note", () => {
   const tag = { _id: "tag:1", name: "work" };
   const items = tagItems({ tag, noteHasTag: false });
 
-  assert.deepEqual(ids(items), ["filter-tag:tag:1", "remove-tag:tag:1"]);
+  assert.deepEqual(ids(items), [
+    "filter-tag:tag:1",
+    "tag-settings:tag:1",
+    "remove-tag:tag:1",
+  ]);
   assert.equal(items.find((item) => item.id === "filter-tag:tag:1").enabled, undefined);
+  assert.equal(items.find((item) => item.id === "tag-settings:tag:1").label, "Tag Settings\u2026");
+  assert.equal(items.find((item) => item.id === "tag-settings:tag:1").enabled, undefined);
   assert.equal(items.find((item) => item.id === "remove-tag:tag:1").enabled, false);
 
   const removable = tagItems({ tag, noteHasTag: true });

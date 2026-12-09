@@ -32,6 +32,10 @@ const elements = {
   notebookError: document.getElementById("notebook-error"),
   notebookDelete: document.getElementById("notebook-delete"),
   notebookCancel: document.getElementById("notebook-cancel"),
+  tagDialog: document.getElementById("tag-dialog"),
+  tagDialogTitle: document.getElementById("tag-dialog-title"),
+  tagColorGrid: document.getElementById("tag-color-grid"),
+  tagDialogClose: document.getElementById("tag-dialog-close"),
   statusList: document.getElementById("status-list"),
   tagList: document.getElementById("tag-list"),
   notes: document.getElementById("notes"),
@@ -399,6 +403,14 @@ async function addTagFromInput() {
   views.tags.render();
 }
 
+async function setTagColor(tagId, color) {
+  await tagsApi.setTagColor(tagId, color);
+  store.set({ tags: await tagsApi.listTags() });
+  views.library.render();
+  views.tags.render();
+  views.notes.render();
+}
+
 async function removeTag(tagId) {
   const state = store.get();
   if (!state.selectedNote) {
@@ -655,6 +667,9 @@ async function runContextMenuAction(id, data = {}) {
   if (id.startsWith("remove-tag:")) {
     return removeTag(id.slice("remove-tag:".length));
   }
+  if (id.startsWith("tag-settings:")) {
+    return views.tags.openSettings(id.slice("tag-settings:".length));
+  }
 
   switch (id) {
     case "new-sub-notebook":
@@ -701,6 +716,7 @@ const actions = {
   runMenuAction,
   scheduleSave,
   selectFilter,
+  setTagColor,
   toggleDistractionFree,
   togglePin,
   toggleSidebar,

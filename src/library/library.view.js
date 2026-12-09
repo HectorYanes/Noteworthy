@@ -15,6 +15,7 @@
     const helpers = global.noteworthyNotes;
     const tree = global.noteworthyNotebookTree;
     const notebookIcon = global.noteworthyNotebookIcon;
+    const tagColors = global.noteworthyTagColors;
     const dialogState = { mode: "create", id: undefined };
 
     function makeSidebarItem(label, count, { iconName, isActive = false } = {}) {
@@ -245,6 +246,7 @@
             isActive: isActiveFilter("tag", tag._id),
           });
           button.dataset.tagId = tag._id;
+          Object.assign(button.dataset, tagColors.tagColorDataset(tag.color));
           button.addEventListener("click", () => {
             actions.selectFilter("tag", tag._id).catch(reportError);
           });
