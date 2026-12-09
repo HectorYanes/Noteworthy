@@ -15,6 +15,9 @@
     exportPdf(noteId) {
       return bridge().exportPdf(noteId);
     },
+    importFolder(options) {
+      return bridge().importFolder(options);
+    },
     importHtml(options) {
       return bridge().importHtml(options);
     },

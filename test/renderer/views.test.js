@@ -66,3 +66,33 @@ test("the note list sorts through the shared comparator and remembers the choice
   assert.match(read("src", "app", "renderer.js"), /readSort\(localStorage\)/);
   assert.match(read("src", "app", "renderer.js"), /writeSort\(localStorage/);
 });
+
+test("folder import calls the bridge with the selected notebook and reports the S6 summary", () => {
+  const renderer = fs.readFileSync(path.join(ROOT, "src", "app", "renderer.js"), "utf8");
+
+  assert.match(renderer, /case "import-folder":/);
+  assert.match(renderer, /transferApi\.importFolder\(\{ bookId \}\)/);
+  assert.ok(
+    renderer.includes('`Imported ${notes.length} note${notes.length === 1 ? "" : "s"}`'),
+    "the success status starts with the S6 wording",
+  );
+  assert.ok(
+    renderer.includes('` into ${notebooks.length} notebook${notebooks.length === 1 ? "" : "s"}`'),
+    "the success status counts the notebooks",
+  );
+  assert.ok(
+    renderer.includes("(${skipped.length} skipped)"),
+    "skipped entries are appended in parentheses",
+  );
+});
+
+test("the single-file import paths keep their bridge calls and status messages", () => {
+  const renderer = fs.readFileSync(path.join(ROOT, "src", "app", "renderer.js"), "utf8");
+
+  assert.match(renderer, /case "import-markdown":\s*\n\s*return importNotes\("markdown"\);/);
+  assert.match(renderer, /case "import-html":\s*\n\s*return importNotes\("html"\);/);
+  assert.match(renderer, /transferApi\.importMarkdown\(\{ bookId \}\)/);
+  assert.match(renderer, /transferApi\.importHtml\(\{ bookId \}\)/);
+  assert.ok(renderer.includes('setStatus("Import canceled", "info")'));
+  assert.ok(renderer.includes('`Imported ${notes.length} note${notes.length === 1 ? "" : "s"}`'));
+});

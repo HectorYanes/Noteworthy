@@ -6,9 +6,16 @@ const {
   noteToHtml,
   noteToMarkdown,
   sanitizeFileName,
+  titleFromFile,
   titleFromHtml,
   titleFromMarkdown,
 } = require("../src/transfer/transfer.service");
+const { STATUSES } = require("../src/shared/note-view");
+const { NOTE_STATUSES } = require("../src/notes/note.model");
+
+test("the shared status list stays in sync with the note model", () => {
+  assert.deepEqual(STATUSES, NOTE_STATUSES);
+});
 
 test("takes the first heading as the markdown title", () => {
   assert.equal(titleFromMarkdown("# Hello\n\nBody", "notes"), "Hello");
@@ -17,6 +24,13 @@ test("takes the first heading as the markdown title", () => {
   assert.equal(titleFromMarkdown("---\ntitle: ignored\n---\n\n# Real", "notes"), "Real");
   assert.equal(titleFromMarkdown("# **Bold** and `code`", "notes"), "Bold and code");
   assert.equal(titleFromMarkdown("", "notes"), "notes");
+});
+
+test("takes the note title from the file name when the body has no heading", () => {
+  assert.equal(titleFromFile("notes/one.md", "no heading", "Untitled"), "one");
+  assert.equal(titleFromFile("one.md", "# Heading", "Untitled"), "Heading");
+  assert.equal(titleFromFile("archive.tar.md", "", "Untitled"), "archive.tar");
+  assert.equal(titleFromFile("", "", "Untitled"), "Untitled");
 });
 
 test("clamps long titles to the model limit", () => {

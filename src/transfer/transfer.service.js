@@ -114,6 +114,14 @@ function titleFromMarkdown(markdown, fallback = "Untitled") {
   return clampTitle(stripInlineMarkdown(heading[1])) || clampTitle(fallback);
 }
 
+function titleFromFile(fileName, markdown, fallback = "Untitled") {
+  const base = String(fileName ?? "")
+    .split(/[\\/]/)
+    .pop()
+    .replace(/\.[^.]*$/, "");
+  return titleFromMarkdown(markdown, base || fallback);
+}
+
 function textFromHtmlFragment(fragment) {
   return clampTitle(decodeEntities(String(fragment ?? "").replace(/<[^>]+>/g, " ")));
 }
@@ -395,6 +403,7 @@ module.exports = {
   noteToHtml,
   noteToMarkdown,
   sanitizeFileName,
+  titleFromFile,
   titleFromHtml,
   titleFromMarkdown,
 };

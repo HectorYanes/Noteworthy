@@ -83,6 +83,8 @@ async function openShell() {
     ipcMain,
     service,
     filesService,
+    notebooksService,
+    tagsService,
     dialog,
     printer: createPrinter(),
   });

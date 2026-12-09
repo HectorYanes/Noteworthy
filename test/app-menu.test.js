@@ -47,6 +47,25 @@ test("file actions that need a note are disabled without a selection", () => {
   assert.equal(Boolean(withoutNote["new-note"].disabled), false);
 });
 
+test("the file menu offers folder import right after the single-file imports", () => {
+  const file = group(buildMenu({}), "file");
+  const ids = file.items.filter((item) => item.id).map((item) => item.id);
+  const folder = itemsById(file)["import-folder"];
+
+  assert.ok(folder, "the file menu has an import-folder entry");
+  assert.deepEqual(ids.slice(0, 5), [
+    "new-note",
+    "duplicate-note",
+    "import-markdown",
+    "import-html",
+    "import-folder",
+  ]);
+  assert.equal(folder.label, "Import Folder…");
+  assert.equal(folder.shortcut, undefined, "folder import has no accelerator");
+  assert.equal(folder.submenu, undefined, "folder import is not a submenu");
+  assert.equal(Boolean(folder.disabled), false, "folder import works without a note");
+});
+
 test("edit and format actions are disabled without a note", () => {
   const menu = buildMenu({ hasNote: false });
   const edit = itemsById(group(menu, "edit"));
