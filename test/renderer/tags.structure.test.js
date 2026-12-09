@@ -4,11 +4,12 @@ const path = require("node:path");
 const test = require("node:test");
 
 const { TAG_COLORS } = require("../../src/tags/tag.model");
+const { readStyles } = require("../support/css");
 
 const ROOT = path.join(__dirname, "..", "..");
 const read = (...parts) => fs.readFileSync(path.join(ROOT, ...parts), "utf8");
 const HTML = read("src", "app", "renderer.html");
-const CSS = read("src", "app", "styles.css");
+const CSS = readStyles();
 
 const PALETTE = TAG_COLORS.filter((color) => color !== "default");
 

@@ -333,3 +333,16 @@ test("the sort choice round-trips through storage", () => {
   assert.deepEqual(readSort(broken), DEFAULT_SORT);
   assert.equal(writeSort(broken, DEFAULT_SORT), false);
 });
+
+test("an unknown or blank sort falls back to the default", () => {
+  assert.deepEqual(normalizeSort(""), DEFAULT_SORT);
+  assert.deepEqual(normalizeSort(":"), DEFAULT_SORT);
+  assert.deepEqual(normalizeSort({ field: "", direction: "" }), DEFAULT_SORT);
+  assert.deepEqual(normalizeSort({ field: 0 }), DEFAULT_SORT);
+  assert.deepEqual(normalizeSort({ field: "bogus", direction: "bogus" }), DEFAULT_SORT);
+  assert.deepEqual(normalizeSort({ field: "title", direction: "" }), { field: "title", direction: "asc" });
+  assert.deepEqual(normalizeSort({ field: "created", direction: "" }), {
+    field: "created",
+    direction: "desc",
+  });
+});

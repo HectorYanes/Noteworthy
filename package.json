@@ -5,10 +5,13 @@
   "main": "src/app/main.js",
   "scripts": {
     "start": "electron .",
-    "test": "node --test"
+    "test": "node --test",
+    "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
-    "electron": "^44.0.0"
+    "@types/node": "^26.6.11",
+    "electron": "^44.0.0",
+    "typescript": "^7.0.2"
   },
   "dependencies": {
     "liquidjs": "^10.31.0"

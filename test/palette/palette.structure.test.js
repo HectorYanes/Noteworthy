@@ -3,9 +3,11 @@ const fs = require("node:fs");
 const path = require("node:path");
 const test = require("node:test");
 
+const { readStyles } = require("../support/css");
+
 const ROOT = path.join(__dirname, "..", "..");
 const html = fs.readFileSync(path.join(ROOT, "src", "app", "renderer.html"), "utf8");
-const css = fs.readFileSync(path.join(ROOT, "src", "app", "styles.css"), "utf8");
+const css = readStyles();
 
 function tagWithId(id) {
   const match = html.match(new RegExp(`<[a-z]+[^>]*\\bid="${id}"[^>]*>`));
