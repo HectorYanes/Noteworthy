@@ -19,6 +19,7 @@
         hasNote: Boolean(state.selectedNote),
         filterKind: state.filter.kind,
         filterValue: state.filter.value,
+        sort: state.sort,
         notebooks: state.notebooks,
         plugins: menuState.plugins,
       });

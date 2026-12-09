@@ -56,3 +56,13 @@ test("format menu ids dispatch through the shared transform map", () => {
   assert.match(editor, /appMenu\.applyLinePrefix\(/);
   assert.match(editor, /appMenu\.insertBlock\(/);
 });
+
+test("the note list sorts through the shared comparator and remembers the choice", () => {
+  const read = (...parts) => fs.readFileSync(path.join(ROOT, ...parts), "utf8");
+
+  assert.match(read("src", "notes", "notes.view.js"), /noteComparator\(state\.sort\)/);
+  assert.match(read("src", "menu", "menu.view.js"), /sort: state\.sort/);
+  assert.match(read("src", "app", "renderer.js"), /sortFromMenuId\(/);
+  assert.match(read("src", "app", "renderer.js"), /readSort\(localStorage\)/);
+  assert.match(read("src", "app", "renderer.js"), /writeSort\(localStorage/);
+});

@@ -12,6 +12,7 @@ const {
   calloutBlock,
   formatAction,
   insertBlock,
+  sortFromMenuId,
 } = require("../src/menu/menu.model");
 
 function group(menu, id) {
@@ -385,4 +386,34 @@ test("a prefix with no pattern keeps the literal toggle", () => {
     selectionStart: 0,
     selectionEnd: 8,
   });
+});
+
+test("the view menu offers the six note-list sort choices and marks the current one", () => {
+  const view = itemsById(group(buildMenu({}), "view"));
+  const ids = view["sort"].submenu.filter((item) => item.id).map((item) => item.id);
+
+  assert.deepEqual(ids, [
+    "sort-updated-desc",
+    "sort-updated-asc",
+    "sort-created-desc",
+    "sort-created-asc",
+    "sort-title-asc",
+    "sort-title-desc",
+  ]);
+  assert.equal(
+    view["sort"].submenu.find((item) => item.id === "sort-updated-desc").checked,
+    true,
+  );
+
+  const byTitle = itemsById(group(buildMenu({ sort: { field: "title", direction: "desc" } }), "view"));
+  assert.equal(byTitle["sort"].submenu.find((item) => item.id === "sort-title-desc").checked, true);
+  assert.equal(byTitle["sort"].submenu.find((item) => item.id === "sort-updated-desc").checked, false);
+});
+
+test("sort menu ids resolve back to a sort and unknown ids do not", () => {
+  assert.deepEqual(sortFromMenuId("sort-created-asc"), { field: "created", direction: "asc" });
+  assert.deepEqual(sortFromMenuId("sort-title-desc"), { field: "title", direction: "desc" });
+  assert.equal(sortFromMenuId("sort-bogus-asc"), null);
+  assert.equal(sortFromMenuId("format-bold"), null);
+  assert.equal(sortFromMenuId(undefined), null);
 });
