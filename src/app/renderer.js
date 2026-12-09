@@ -79,6 +79,13 @@ const elements = {
   paletteResults: document.getElementById("palette-results"),
   paletteStatus: document.getElementById("palette-status"),
   paletteTitle: document.getElementById("palette-title"),
+  revisionsDialog: document.getElementById("revisions-dialog"),
+  revisionsTitle: document.getElementById("revisions-dialog-title"),
+  revisionsList: document.getElementById("revisions-list"),
+  revisionsMeta: document.getElementById("revisions-meta"),
+  revisionsPreview: document.getElementById("revisions-preview"),
+  revisionsClose: document.getElementById("revisions-close"),
+  revisionsRestore: document.getElementById("revisions-restore"),
 };
 
 const store = createStore({
@@ -332,6 +339,23 @@ async function restoreNote() {
   views.tags.render();
   views.library.render();
   views.notes.render();
+}
+
+// Restoring is a write of its own: land any pending keystrokes first so the
+// snapshot does not silently absorb unsaved text.
+async function restoreRevision(revisionId) {
+  await flushSave();
+  const restored = await notesApi.restoreRevision(revisionId);
+  const state = store.get();
+  if (state.selectedNote && state.selectedNote._id === restored._id) {
+    store.set({ selectedNote: restored });
+    views.editor.populate(restored);
+    views.preview.render(restored.body);
+    views.tags.render();
+  }
+  updateNoteInList(restored);
+  setStatus(`Restored a revision of \u201c${restored.title}\u201d.`);
+  return restored;
 }
 
 async function createNoteFromTemplate(templateId) {
@@ -713,6 +737,8 @@ async function runContextMenuAction(id, data = {}) {
       return togglePin(data.note?._id);
     case "trash-note":
       return deleteNote(data.note?._id);
+    case "show-revisions":
+      return views.revisions.open(data.note);
     default:
       return undefined;
   }
@@ -741,6 +767,7 @@ const actions = {
   openNote,
   removeTag,
   restoreNote,
+  restoreRevision,
   runContextMenuAction,
   runMenuAction,
   scheduleSave,
@@ -757,6 +784,7 @@ const context = { api, elements, store, isMac, reportError, setStatus, actions }
 views.preview = window.noteworthyPreviewView.mount(context);
 views.editor = window.noteworthyEditorView.mount(context);
 views.notes = window.noteworthyNotesView.mount(context);
+views.revisions = window.noteworthyRevisionsView.mount(context);
 views.library = window.noteworthyLibraryView.mount(context);
 views.tags = window.noteworthyTagsView.mount(context);
 views.plugins = window.noteworthyPluginsView.mount(context);

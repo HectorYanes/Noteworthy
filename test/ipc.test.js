@@ -12,11 +12,16 @@ function createBridge() {
       handlers.set(channel, handler);
     },
   };
-  const { store, service, tagsService, notebooksService, templatesService } = createWiredService({
-    now: () => 1_000,
-  });
+  const { store, service, tagsService, notebooksService, templatesService, revisionsService } =
+    createWiredService({ now: () => 1_000 });
   notebooksService.ensureDefaultNotebook();
-  registerDocumentHandlers({ ipcMain, service, tagsService, notebooksService });
+  registerDocumentHandlers({
+    ipcMain,
+    service,
+    tagsService,
+    notebooksService,
+    revisionsService,
+  });
   registerTemplateHandlers({ ipcMain, templatesService });
 
   return {
@@ -104,6 +109,26 @@ test("saves edits, pin, and status over the bridge", () => {
     bridge.invoke("documents:set-status", { id: note._id, status: "completed" }).status,
     "completed",
   );
+});
+
+test("lists, reads and restores revisions over the bridge", () => {
+  const bridge = createBridge();
+  const note = bridge.invoke("documents:create-note", { title: "Versioned", body: "one" });
+
+  bridge.invoke("documents:save-note", { ...note, body: "two" });
+
+  const history = bridge.invoke("documents:list-revisions", note._id);
+  assert.equal(history.length, 1);
+  assert.equal(history[0].excerpt, "one");
+  assert.equal(history[0].createdAt, 1_000);
+
+  const revision = bridge.invoke("documents:get-revision", history[0].id);
+  assert.equal(revision.body, "one");
+  assert.equal(revision.noteId, note._id);
+
+  const restored = bridge.invoke("documents:restore-revision", history[0].id);
+  assert.equal(restored.body, "one");
+  assert.equal(bridge.invoke("documents:get-note", note._id).body, "one");
 });
 
 test("adds and removes tags over the bridge", () => {

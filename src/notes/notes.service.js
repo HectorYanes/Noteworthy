@@ -1,8 +1,10 @@
 const { TRASH_BOOK_ID } = require("./note.model");
+const { sameContent } = require("./note-revisions.service");
 
 class NotesService {
-  constructor({ notes, now = Date.now } = {}) {
+  constructor({ notes, revisions, now = Date.now } = {}) {
     this.notes = notes;
+    this.revisions = revisions;
     this.now = now;
   }
 
@@ -51,13 +53,52 @@ class NotesService {
     });
   }
 
-  saveNote(note) {
+  /**
+   * Write a note and snapshot the state it replaces.
+   * @param {*} note
+   * @param {{ forceSnapshot?: boolean }} [options]
+   */
+  saveNote(note, { forceSnapshot = false } = {}) {
     const now = this.now();
-    return this.notes.put({
+    const previous = note?._id ? this.notes.get(note._id) : undefined;
+    const stored = this.notes.put({
       ...note,
       updatedAt: now,
       timestamp: now,
     });
+    if (previous && this.revisions) {
+      if (forceSnapshot) {
+        this.revisions.recordForced(previous);
+      } else {
+        this.revisions.record(previous, note);
+      }
+    }
+    return stored;
+  }
+
+  /**
+   * Write a stored snapshot back onto its note, keeping the state it replaces.
+   * @param {string} revisionId
+   */
+  restoreRevision(revisionId) {
+    if (!this.revisions) {
+      throw new Error(`Revision not found: ${revisionId}`);
+    }
+    const revision = this.revisions.get(revisionId);
+    const current = this.getNote(revision.noteId);
+    if (sameContent(current, revision)) {
+      return current;
+    }
+    return this.saveNote(
+      {
+        ...current,
+        title: revision.title,
+        body: revision.body,
+        status: revision.status,
+        tags: [...revision.tags],
+      },
+      { forceSnapshot: true },
+    );
   }
 
   setPinned(id, pinned) {

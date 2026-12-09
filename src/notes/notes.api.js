@@ -36,6 +36,15 @@
     duplicateNote(id) {
       return bridge().duplicateNote(id);
     },
+    listRevisions(noteId) {
+      return bridge().listRevisions(noteId);
+    },
+    getRevision(id) {
+      return bridge().getRevision(id);
+    },
+    restoreRevision(id) {
+      return bridge().restoreRevision(id);
+    },
   };
 
   if (typeof module !== "undefined" && module.exports) {

@@ -1,7 +1,8 @@
 const fs = require("node:fs");
 const path = require("node:path");
 
-// Documented split order: concatenating these files reproduces the original styles.css byte for byte.
+// Documented load order. Concatenating these files in this order is what the
+// renderer sees; test/renderer/styles.split.test.js keeps the list complete.
 const STYLE_FILES = [
   "src/app/styles/tokens.css",
   "src/app/styles/base.css",

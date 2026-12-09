@@ -3,6 +3,8 @@ const { app, BrowserWindow, dialog, ipcMain, Menu, protocol } = require("electro
 
 const { DocumentStore } = require("../shared/document-store");
 const { NotesService } = require("../notes/notes.service");
+const { NoteRevisionsRepository } = require("../notes/note-revisions.repository");
+const { NoteRevisionsService } = require("../notes/note-revisions.service");
 const { TagsService } = require("../tags/tags.service");
 const { TemplatesService } = require("../templates/templates.service");
 const { NotebooksService } = require("../notebooks/notebooks.service");
@@ -63,7 +65,9 @@ async function openShell() {
   const notesRepository = new NotesRepository({ store });
   const notebooksRepository = new NotebooksRepository({ store });
   const tagsRepository = new TagsRepository({ store });
-  const service = new NotesService({ notes: notesRepository });
+  const revisionsRepository = new NoteRevisionsRepository({ store });
+  const revisionsService = new NoteRevisionsService({ revisions: revisionsRepository });
+  const service = new NotesService({ notes: notesRepository, revisions: revisionsService });
   const notebooksService = new NotebooksService({
     notebooks: notebooksRepository,
     notesService: service,
@@ -77,7 +81,7 @@ async function openShell() {
     notebooksService,
   });
   notebooksService.ensureDefaultNotebook();
-  registerDocumentHandlers({ ipcMain, service, tagsService, notebooksService });
+  registerDocumentHandlers({ ipcMain, service, tagsService, notebooksService, revisionsService });
   registerTemplateHandlers({ ipcMain, templatesService });
   registerTransferHandlers({
     ipcMain,
