@@ -3,8 +3,10 @@ const fs = require("node:fs");
 const path = require("node:path");
 const test = require("node:test");
 
+const { readStyles } = require("../support/css");
+
 const HTML = fs.readFileSync(path.join(__dirname, "..", "..", "src", "app", "renderer.html"), "utf8");
-const CSS = fs.readFileSync(path.join(__dirname, "..", "..", "src", "app", "styles.css"), "utf8");
+const CSS = readStyles();
 
 function element(id) {
   const match = HTML.match(new RegExp(`<div[^>]*id="${id}"[\\s\\S]*?>`, "i"));
@@ -15,7 +17,7 @@ function element(id) {
 test("the layout model boots before the stylesheet and the first paint", () => {
   const model = HTML.indexOf("../layout/layout.model.js");
   const boot = HTML.indexOf("../layout/layout.boot.js");
-  const stylesheet = HTML.indexOf("./styles.css");
+  const stylesheet = HTML.indexOf("./styles/tokens.css");
   const renderer = HTML.indexOf("./renderer.js");
   const view = HTML.indexOf("../layout/layout.view.js");
 

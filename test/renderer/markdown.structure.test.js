@@ -1,9 +1,9 @@
 const assert = require("node:assert/strict");
-const fs = require("node:fs");
-const path = require("node:path");
 const test = require("node:test");
 
-const CSS = fs.readFileSync(path.join(__dirname, "..", "..", "src", "app", "styles.css"), "utf8");
+const { readStyles } = require("../support/css");
+
+const CSS = readStyles();
 
 function block(selector) {
   const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

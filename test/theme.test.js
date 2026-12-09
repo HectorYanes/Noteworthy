@@ -71,7 +71,7 @@ test("applies the theme before the stylesheet loads", () => {
   const themeModule = html.indexOf("../theme/theme.js");
   const preferencesModule = html.indexOf("../shared/preferences.js");
   const bootScript = html.indexOf("../theme/theme.boot.js");
-  const stylesheet = html.indexOf("styles.css");
+  const stylesheet = html.indexOf("./styles/tokens.css");
 
   assert.ok(themeModule > -1, "renderer loads theme.js");
   assert.ok(preferencesModule > -1, "renderer loads preferences.js");

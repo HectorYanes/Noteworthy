@@ -1,0 +1,177 @@
+[data-line-wrapping="off"] .note-body {
+  white-space: pre;
+  overflow-x: auto;
+}
+
+[data-limit-width="on"] .note-body,
+[data-limit-width="on"] .preview {
+  max-width: var(--reading-width);
+  margin-inline: auto;
+}
+
+/* Preferences window: the two-pane layout, rendered as its own document so the
+   window can be resized and moved like any other. */
+
+.preferences {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  background: var(--panel);
+  color: var(--text);
+  overflow: hidden;
+}
+
+.preferences-header {
+  padding: 16px 20px 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.preferences-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.preferences-body {
+  display: grid;
+  grid-template-columns: 186px minmax(0, 1fr);
+  flex: 1;
+  min-height: 0;
+}
+
+.preferences-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px;
+  border-right: 1px solid var(--border);
+  background: var(--sidebar-bg);
+  overflow-y: auto;
+}
+
+.preferences-section {
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  text-align: left;
+}
+
+.preferences-section:hover {
+  background: var(--panel-muted);
+  color: var(--text);
+}
+
+.preferences-section[aria-current="true"] {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.preferences-panes {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 20px;
+  overflow-y: auto;
+}
+
+.preferences-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.preferences-pane[hidden] {
+  display: none;
+}
+
+.preferences-footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-top: 1px solid var(--border);
+}
+
+.preferences-footer .dialog-spacer {
+  flex: 1;
+}
+
+.preferences-hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.preferences .field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.preferences .field-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.preferences input[type="number"],
+.preferences select {
+  padding: 6px 8px;
+  border: 1px solid var(--control-border);
+  border-radius: 7px;
+  background: var(--panel-muted);
+  font-size: 13px;
+  outline: none;
+}
+
+.preferences input[type="number"]:focus,
+.preferences select:focus {
+  border-color: var(--accent);
+  background: var(--panel);
+}
+
+.preferences input[type="number"] {
+  max-width: 140px;
+}
+
+.preferences select {
+  max-width: 240px;
+}
+
+.preferences-footer .text-button.primary {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.preferences-group {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.preferences-group legend {
+  padding: 0;
+  margin-bottom: 2px;
+}
+
+.settings-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.settings-check input {
+  accent-color: var(--accent);
+}
+

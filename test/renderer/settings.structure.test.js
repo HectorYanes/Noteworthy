@@ -4,9 +4,10 @@ const path = require("node:path");
 const test = require("node:test");
 
 const { buildMenu } = require("../../src/menu/menu.model");
+const { readStyles } = require("../support/css");
 
 const HTM = fs.readFileSync(path.join(__dirname, "..", "..", "src", "app", "renderer.html"), "utf8");
-const CSS = fs.readFileSync(path.join(__dirname, "..", "..", "src", "app", "styles.css"), "utf8");
+const CSS = readStyles();
 
 function tokensFor(selector) {
   const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

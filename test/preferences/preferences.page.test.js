@@ -29,7 +29,7 @@ test("the page loads the shared model, boots, view, and its entry script", () =>
     assert.ok(position > 0, `${order.length} scripts, missing index ${index}`);
   }
   assert.deepEqual([...order].sort((a, b) => a - b), order, "scripts load in dependency order");
-  assert.match(PAGE, /<link rel="stylesheet" href="..\/app\/styles.css" \/>/);
+  assert.match(PAGE, /<link rel="stylesheet" href="..\/app\/styles\/tokens.css" \/>/);
 });
 
 test("the two-pane layout pairs every section with a pane", () => {

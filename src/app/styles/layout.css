@@ -1,0 +1,65 @@
+.app {
+  display: grid;
+  grid-template-columns:
+    var(--sidebar-width, 248px)
+    var(--note-list-width, 320px)
+    minmax(0, 1fr);
+  height: 100vh;
+}
+
+html[data-layout="slim"] .app {
+  grid-template-columns: var(--note-list-width, 320px) minmax(0, 1fr);
+}
+
+html[data-layout="distraction-free"] .app {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+html[data-layout="slim"] .sidebar,
+html[data-layout="distraction-free"] .sidebar,
+html[data-layout="distraction-free"] .note-list {
+  display: none;
+}
+
+/* Panel resizers */
+
+.panel-resizer {
+  position: absolute;
+  top: 0;
+  right: -3px;
+  z-index: 5;
+  width: 6px;
+  height: 100%;
+  cursor: col-resize;
+  background: transparent;
+  touch-action: none;
+}
+
+.panel-resizer:hover,
+.panel-resizer:focus-visible {
+  background: var(--accent);
+  opacity: 0.4;
+}
+
+html.resizing,
+html.resizing * {
+  cursor: col-resize;
+}
+
+html.resizing {
+  user-select: none;
+}
+
+/* Focus ring */
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.sidebar-item:focus-visible,
+.note:focus-visible,
+.icon-button:focus-visible {
+  outline-offset: -2px;
+}
+
