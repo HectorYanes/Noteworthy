@@ -14,6 +14,7 @@ Noteworthy is an original Electron notebook reconstructed from the installed Ink
 ## Commands
 
 - `npm test` runs the full `node --test` suite.
+- `npm run typecheck` runs `tsc --noEmit`; with `checkJs: false`, only files marked `// @ts-check` are checked.
 - `npm start` launches the app.
 
 ## Keyboard shortcuts (mandatory)

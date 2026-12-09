@@ -1,4 +1,15 @@
+// @ts-check
+
+/**
+ * A loosely shaped document, before a model proves the shape.
+ * @typedef {Record<string, unknown>} ValidationDocument
+ */
+
 class DocumentValidationError extends Error {
+  /**
+   * @param {string | undefined} id Document id, when the caller has one.
+   * @param {string[]} errors Every rule the document broke.
+   */
   constructor(id, errors) {
     super(`Invalid document${id ? ` ${id}` : ""}: ${errors.join("; ")}`);
     this.name = "DocumentValidationError";
@@ -6,10 +17,20 @@ class DocumentValidationError extends Error {
   }
 }
 
+/**
+ * @param {unknown} value
+ * @returns {boolean} True for a non-array object, false for null and everything else.
+ */
 function isPlainObject(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
+/**
+ * @param {string[]} errors
+ * @param {ValidationDocument} doc
+ * @param {readonly string[]} fields
+ * @returns {void}
+ */
 function requireFields(errors, doc, fields) {
   for (const field of fields) {
     if (doc[field] === undefined) {
@@ -18,6 +39,13 @@ function requireFields(errors, doc, fields) {
   }
 }
 
+/**
+ * @param {string[]} errors
+ * @param {ValidationDocument} doc
+ * @param {string} field
+ * @param {{ minLength?: number, maxLength?: number, pattern?: string }} [options]
+ * @returns {void}
+ */
 function checkString(errors, doc, field, { minLength, maxLength, pattern } = {}) {
   const value = doc[field];
   if (value === undefined) {
@@ -38,6 +66,13 @@ function checkString(errors, doc, field, { minLength, maxLength, pattern } = {})
   }
 }
 
+/**
+ * @param {string[]} errors
+ * @param {ValidationDocument} doc
+ * @param {string} field
+ * @param {{ max?: number }} [options]
+ * @returns {void}
+ */
 function checkNumber(errors, doc, field, { max } = {}) {
   const value = doc[field];
   if (value === undefined) {
@@ -52,12 +87,25 @@ function checkNumber(errors, doc, field, { max } = {}) {
   }
 }
 
+/**
+ * @param {string[]} errors
+ * @param {ValidationDocument} doc
+ * @param {string} field
+ * @returns {void}
+ */
 function checkBoolean(errors, doc, field) {
   if (doc[field] !== undefined && typeof doc[field] !== "boolean") {
     errors.push(`${field} must be a boolean`);
   }
 }
 
+/**
+ * @param {string[]} errors
+ * @param {ValidationDocument} doc
+ * @param {string} field
+ * @param {readonly unknown[]} allowed Values the field may hold.
+ * @returns {void}
+ */
 function checkEnum(errors, doc, field, allowed) {
   const value = doc[field];
   if (value === undefined) {
@@ -68,6 +116,12 @@ function checkEnum(errors, doc, field, allowed) {
   }
 }
 
+/**
+ * @param {string[]} errors
+ * @param {ValidationDocument} doc
+ * @param {string} field
+ * @returns {void}
+ */
 function checkStringArray(errors, doc, field) {
   const value = doc[field];
   if (value === undefined) {
@@ -86,6 +140,12 @@ function checkStringArray(errors, doc, field) {
   }
 }
 
+/**
+ * @param {string[]} errors
+ * @param {ValidationDocument} doc
+ * @param {string} type Document type the id must be prefixed with.
+ * @returns {void}
+ */
 function checkDocumentId(errors, doc, type) {
   const id = doc._id;
   if (typeof id !== "string") {
@@ -100,6 +160,12 @@ function checkDocumentId(errors, doc, type) {
   }
 }
 
+/**
+ * @param {string | undefined} id
+ * @param {string[]} errors
+ * @returns {void}
+ * @throws {DocumentValidationError} When the document broke any rule.
+ */
 function throwIfInvalid(id, errors) {
   if (errors.length > 0) {
     throw new DocumentValidationError(id, errors);
