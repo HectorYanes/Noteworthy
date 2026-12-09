@@ -12,6 +12,22 @@
     return key === "shift+d" ? "Ctrl+Shift+D" : `Ctrl+${key.toUpperCase()}`;
   }
 
+  // The six choices the reference offers: created, updated and title, each in
+  // both directions. Pinned notes stay on top whatever the choice is.
+  const SORT_CHOICES = [
+    { field: "updated", direction: "desc", label: "Updated (Newest First)" },
+    { field: "updated", direction: "asc", label: "Updated (Oldest First)" },
+    { field: "created", direction: "desc", label: "Created (Newest First)" },
+    { field: "created", direction: "asc", label: "Created (Oldest First)" },
+    { field: "title", direction: "asc", label: "Title (A\u2013Z)" },
+    { field: "title", direction: "desc", label: "Title (Z\u2013A)" },
+  ];
+
+  function sortFromMenuId(id) {
+    const match = /^sort-(updated|created|title)-(asc|desc)$/.exec(String(id ?? ""));
+    return match ? { field: match[1], direction: match[2] } : null;
+  }
+
   function buildMenu({
     isMac = false,
     editorMode = "split",
@@ -21,6 +37,7 @@
     hasNote = false,
     filterKind = "all",
     filterValue = undefined,
+    sort = { field: "updated", direction: "desc" },
     notebooks = [],
     plugins = [],
   } = {}) {
@@ -110,6 +127,16 @@
         label: "Toggle Sidebar",
         checked: sidebarVisible,
         shortcut: shortcutLabel(isMac, "/"),
+      },
+      separator(),
+      {
+        id: "sort",
+        label: "Sort Notes",
+        submenu: SORT_CHOICES.map((choice) => ({
+          id: `sort-${choice.field}-${choice.direction}`,
+          label: choice.label,
+          checked: sort.field === choice.field && sort.direction === choice.direction,
+        })),
       },
       separator(),
       {
@@ -303,6 +330,7 @@
     CALLOUT_TYPES,
     FORMAT_CALLOUTS,
     FORMAT_PREFIXES,
+    SORT_CHOICES,
     TABLE_TEMPLATE,
     applyFormat,
     applyLinePrefix,
@@ -310,6 +338,7 @@
     calloutBlock,
     formatAction,
     insertBlock,
+    sortFromMenuId,
   };
 
   if (typeof module !== "undefined" && module.exports) {

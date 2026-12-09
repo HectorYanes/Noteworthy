@@ -11,6 +11,7 @@ const shortcuts = window.noteworthyShortcuts;
 const preferences = window.noteworthyPreferences;
 const appMenu = window.noteworthyAppMenu;
 const { createStore } = window.noteworthyStore;
+const noteHelpers = window.noteworthyNotes;
 
 const isMac = /Mac|iPhone|iPad|iPod/.test(navigator.platform ?? "");
 
@@ -82,6 +83,7 @@ const store = createStore({
   tags: [],
   filter: { kind: "all", value: undefined },
   query: "",
+  sort: { field: "updated", direction: "desc" },
   editorMode: "split",
   selectedNote: undefined,
   saveTimer: undefined,
@@ -107,6 +109,15 @@ function applyTheme(mode, { persist = true } = {}) {
       localStorage.setItem(THEME_STORAGE_KEY, normalized);
     } catch {}
   }
+}
+
+// The note list keeps its order between launches. Unlike the theme, this
+// window owns the write because the View menu is the only place it changes.
+function applySort(sort) {
+  const normalized = noteHelpers.normalizeSort(sort);
+  store.set({ sort: normalized });
+  noteHelpers.writeSort(localStorage, normalized);
+  views.notes.render();
 }
 
 // The preferences window owns the writes; this window only reflects them.
@@ -533,6 +544,12 @@ async function exportNote(kind) {
 }
 
 async function runMenuAction(id) {
+  const sortChoice = appMenu.sortFromMenuId(id);
+  if (sortChoice) {
+    applySort(sortChoice);
+    return;
+  }
+
   switch (id) {
     case "new-note":
       return createNote();
@@ -751,6 +768,7 @@ async function init() {
   } catch {}
   views.editor.applyMode(storedMode, { persist: false });
 
+  store.set({ sort: noteHelpers.readSort(localStorage) });
   store.set({ notebooks: await notebooksApi.listNotebooks() });
   await refreshLibrary();
   views.library.render();

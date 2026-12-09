@@ -2,6 +2,8 @@ const assert = require("node:assert/strict");
 const test = require("node:test");
 
 const {
+  DEFAULT_SORT,
+  SORT_STORAGE_KEY,
   bookIdForFilter,
   compareNotes,
   countByBook,
@@ -12,9 +14,14 @@ const {
   formatDateTime,
   isPseudoBookId,
   matchesQuery,
+  noteComparator,
+  normalizeSort,
+  readSort,
   relativeTime,
   searchNotes,
   selectionAttributes,
+  sortKey,
+  writeSort,
 } = require("../src/shared/note-view");
 const { listAnnouncement } = require("../src/notes/notes.view");
 
@@ -216,4 +223,113 @@ test("announces the visible note count or the reason the list is empty", () => {
     "No notes match \u201cmilk\u201d.",
   );
   assert.equal(listAnnouncement({ kind: "all" }, "milk", 2), "2 notes");
+});
+
+function withNotes(overrides) {
+  return {
+    _id: "note:1",
+    title: "Untitled",
+    pinned: false,
+    updatedAt: NOW,
+    createdAt: NOW,
+    ...overrides,
+  };
+}
+
+function memoryStorage() {
+  const map = new Map();
+  return {
+    getItem: (key) => (map.has(key) ? map.get(key) : null),
+    setItem: (key, value) => map.set(key, String(value)),
+  };
+}
+
+test("the default sort matches the pinned-then-updated order the app shipped with", () => {
+  const notes = [
+    withNotes({ _id: "old", updatedAt: NOW - 100 }),
+    withNotes({ _id: "pinned", pinned: true, updatedAt: NOW - 500 }),
+    withNotes({ _id: "new", updatedAt: NOW }),
+  ];
+
+  assert.deepEqual(
+    [...notes].sort(noteComparator()).map((item) => item._id),
+    [...notes].sort(compareNotes).map((item) => item._id),
+  );
+  assert.deepEqual(
+    [...notes].sort(noteComparator()).map((item) => item._id),
+    ["pinned", "new", "old"],
+  );
+});
+
+test("sorting by title ignores case and keeps pinned notes first", () => {
+  const notes = [
+    withNotes({ _id: "b", title: "beta" }),
+    withNotes({ _id: "pinned", title: "Zebra", pinned: true }),
+    withNotes({ _id: "a", title: "Alpha" }),
+  ];
+
+  assert.deepEqual(
+    [...notes].sort(noteComparator({ field: "title", direction: "asc" })).map((i) => i._id),
+    ["pinned", "a", "b"],
+  );
+  assert.deepEqual(
+    [...notes].sort(noteComparator({ field: "title", direction: "desc" })).map((i) => i._id),
+    ["pinned", "b", "a"],
+  );
+});
+
+test("sorting by created honors the direction and still pins notes first", () => {
+  const notes = [
+    withNotes({ _id: "middle", createdAt: NOW - 10 }),
+    withNotes({ _id: "pinned", createdAt: NOW - 900, pinned: true }),
+    withNotes({ _id: "oldest", createdAt: NOW - 100 }),
+    withNotes({ _id: "newest", createdAt: NOW }),
+  ];
+
+  assert.deepEqual(
+    [...notes].sort(noteComparator({ field: "created", direction: "asc" })).map((i) => i._id),
+    ["pinned", "oldest", "middle", "newest"],
+  );
+  assert.deepEqual(
+    [...notes].sort(noteComparator({ field: "created", direction: "desc" })).map((i) => i._id),
+    ["pinned", "newest", "middle", "oldest"],
+  );
+});
+
+test("normalizeSort parses the stored key and falls back per field", () => {
+  assert.deepEqual(normalizeSort(), DEFAULT_SORT);
+  assert.deepEqual(normalizeSort(null), DEFAULT_SORT);
+  assert.deepEqual(normalizeSort("bogus:up"), DEFAULT_SORT);
+  assert.deepEqual(normalizeSort("title:asc"), { field: "title", direction: "asc" });
+  assert.deepEqual(normalizeSort("title"), { field: "title", direction: "asc" });
+  assert.deepEqual(normalizeSort("created"), { field: "created", direction: "desc" });
+  assert.deepEqual(normalizeSort({ field: "created" }), { field: "created", direction: "desc" });
+  assert.deepEqual(normalizeSort({ field: "title", direction: "desc" }), {
+    field: "title",
+    direction: "desc",
+  });
+
+  assert.equal(sortKey({ field: "title", direction: "asc" }), "title:asc");
+  assert.equal(sortKey(normalizeSort("bogus")), "updated:desc");
+});
+
+test("the sort choice round-trips through storage", () => {
+  const storage = memoryStorage();
+
+  assert.deepEqual(readSort(storage), DEFAULT_SORT);
+
+  assert.equal(writeSort(storage, { field: "title", direction: "asc" }), true);
+  assert.equal(storage.getItem(SORT_STORAGE_KEY), "title:asc");
+  assert.deepEqual(readSort(storage), { field: "title", direction: "asc" });
+
+  const broken = {
+    getItem: () => {
+      throw new Error("denied");
+    },
+    setItem: () => {
+      throw new Error("quota");
+    },
+  };
+  assert.deepEqual(readSort(broken), DEFAULT_SORT);
+  assert.equal(writeSort(broken, DEFAULT_SORT), false);
 });

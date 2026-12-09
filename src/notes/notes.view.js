@@ -49,7 +49,7 @@
           status: state.filter.kind === "status" ? state.filter.value : undefined,
           tagId: state.filter.kind === "tag" ? state.filter.value : undefined,
         })
-        .sort(helpers.compareNotes);
+        .sort(helpers.noteComparator(state.sort));
     }
 
     function filterLabel() {
