@@ -28,6 +28,7 @@ contextBridge.exposeInMainWorld("noteworthy", {
     ipcRenderer.invoke("documents:set-tag-color", { tagId, color }),
   importMarkdown: (options) => ipcRenderer.invoke("transfer:import-markdown", options),
   importHtml: (options) => ipcRenderer.invoke("transfer:import-html", options),
+  importFolder: (options) => ipcRenderer.invoke("transfer:import-folder", options),
   exportMarkdown: (noteId) => ipcRenderer.invoke("transfer:export-markdown", { noteId }),
   exportHtml: (noteId) => ipcRenderer.invoke("transfer:export-html", { noteId }),
   exportPdf: (noteId) => ipcRenderer.invoke("transfer:export-pdf", { noteId }),

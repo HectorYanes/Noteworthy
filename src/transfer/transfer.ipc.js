@@ -6,24 +6,50 @@ const {
   noteToHtml,
   noteToMarkdown,
   sanitizeFileName,
+  titleFromFile,
   titleFromHtml,
   titleFromMarkdown,
 } = require("./transfer.service");
 const { applyImageUrls, contentTypeForSource, imageSources } = require("../files/attachment-import");
+const { parseFrontmatter } = require("../shared/frontmatter");
+const { STATUSES } = require("../shared/note-view");
+const { MAX_NAME_LENGTH } = require("../notebooks/notebooks.service");
+const { planImport } = require("./folder-import");
 
 const TRANSFER_CHANNELS = [
   "transfer:import-markdown",
   "transfer:import-html",
+  "transfer:import-folder",
   "transfer:export-markdown",
   "transfer:export-html",
   "transfer:export-pdf",
   "transfer:print-note",
 ];
 
+function tagNamesFrom(value) {
+  if (Array.isArray(value)) {
+    return value.map((name) => String(name).trim()).filter((name) => name !== "");
+  }
+  if (typeof value === "string" && value.trim() !== "") {
+    return [value.trim()];
+  }
+  return [];
+}
+
+function clampNotebookName(name) {
+  return String(name ?? "").trim().slice(0, MAX_NAME_LENGTH);
+}
+
+function notebookNameKey(name) {
+  return clampNotebookName(name).toLowerCase();
+}
+
 function registerTransferHandlers({
   ipcMain,
   service,
   filesService,
+  notebooksService,
+  tagsService,
   dialog,
   printer,
   fileSystem = fs,
@@ -118,6 +144,142 @@ function registerTransferHandlers({
     return notes;
   };
 
+  const chooseDirectory = async () => {
+    const result = await dialog.showOpenDialog({
+      title: "Import Folder",
+      properties: ["openDirectory"],
+    });
+    if (result.canceled || !Array.isArray(result.filePaths) || result.filePaths.length === 0) {
+      return undefined;
+    }
+    return result.filePaths[0];
+  };
+
+  const walkFiles = async (root) => {
+    const files = [];
+    const skipped = [];
+    const relativePath = (target) =>
+      pathModule.relative(root, target).split(pathModule.sep).join("/");
+    const visit = async (directory) => {
+      let entries;
+      try {
+        entries = await fileSystem.readdir(directory, { withFileTypes: true });
+      } catch {
+        // An unreadable folder is a skip like any other entry, not a silent gap.
+        skipped.push({ path: relativePath(directory), reason: "could not be read" });
+        return;
+      }
+      const ordered = [...entries].sort((left, right) => left.name.localeCompare(right.name));
+      for (const entry of ordered) {
+        const fullPath = pathModule.join(directory, entry.name);
+        if (typeof entry.isDirectory === "function" && entry.isDirectory()) {
+          await visit(fullPath);
+        } else {
+          files.push(relativePath(fullPath));
+        }
+      }
+    };
+    await visit(root);
+    return { files, skipped };
+  };
+
+  const findNotebook = (name, parentBookId) => {
+    const key = notebookNameKey(name);
+    return notebooksService
+      .listNotebooks()
+      .find(
+        (book) =>
+          notebookNameKey(book.name) === key &&
+          (book.parentBookId ?? null) === (parentBookId ?? null),
+      );
+  };
+
+  const findNamesake = (name) => {
+    const key = notebookNameKey(name);
+    return notebooksService.listNotebooks().find((book) => notebookNameKey(book.name) === key);
+  };
+
+  const ensureNotebook = (name, parentBookId) => {
+    const existing = findNotebook(name, parentBookId);
+    if (existing) {
+      return existing;
+    }
+    // Notebook names are unique across the tree, so a namesake in another
+    // place already owns that name and has to be reused instead of duplicated.
+    const namesake = findNamesake(name);
+    if (namesake) {
+      return namesake;
+    }
+    try {
+      return notebooksService.createNotebook({ name: clampNotebookName(name), parentBookId });
+    } catch {
+      // A name the model cannot represent must not abort the import.
+      return undefined;
+    }
+  };
+
+  const importFolder = async ({ bookId = "book:inbox" } = {}) => {
+    const directory = await chooseDirectory();
+    if (!directory) {
+      return { canceled: true };
+    }
+
+    const walked = await walkFiles(directory);
+    const plan = planImport({ rootName: pathModule.basename(directory), entries: walked.files });
+
+    const notebooksById = new Map();
+    const targetBookIds = new Map();
+    for (const planned of plan.notebooks) {
+      const parentBookId =
+        planned.parentName === null ? null : targetBookIds.get(planned.parentName) ?? null;
+      const notebook = ensureNotebook(planned.name, parentBookId);
+      if (notebook) {
+        notebooksById.set(notebook._id, notebook);
+        targetBookIds.set(planned.name, notebook._id);
+      } else {
+        targetBookIds.set(planned.name, parentBookId ?? bookId);
+      }
+    }
+
+    const notes = [];
+    const skipped = [...walked.skipped, ...plan.skipped];
+
+    for (const planned of plan.notes) {
+      const filePath = pathModule.join(directory, ...planned.path.split("/"));
+      let source;
+      try {
+        source = await fileSystem.readFile(filePath, "utf8");
+      } catch {
+        skipped.push({ path: planned.path, reason: "could not be read" });
+        continue;
+      }
+
+      const { attributes, body } = parseFrontmatter(source);
+      let targetBookId = targetBookIds.get(planned.notebookName) ?? bookId;
+      if (typeof attributes.notebook === "string" && attributes.notebook.trim() !== "") {
+        const override = ensureNotebook(attributes.notebook.trim(), null);
+        if (override) {
+          notebooksById.set(override._id, override);
+          targetBookId = override._id;
+        }
+      }
+
+      const status = STATUSES.includes(attributes.status) ? attributes.status : undefined;
+      let note = service.createNote({
+        bookId: targetBookId,
+        title: titleFromFile(planned.path, body),
+        body: await attachImages(body, filePath),
+        ...(status === undefined ? {} : { status }),
+      });
+      for (const name of tagNamesFrom(attributes.tags)) {
+        note = tagsService.addTag(note._id, name);
+      }
+      notes.push(note);
+    }
+
+    return { notes, notebooks: [...notebooksById.values()], skipped };
+  };
+
   const saveAs = async ({ title, defaultPath, filterName, extension }) => {
     const result = await dialog.showSaveDialog({
       title,
@@ -172,6 +334,8 @@ function registerTransferHandlers({
       }),
     }),
   );
+
+  ipcMain.handle("transfer:import-folder", (_event, options = {}) => importFolder(options));
 
   ipcMain.handle("transfer:export-markdown", (_event, { noteId } = {}) =>
     exportNote({
