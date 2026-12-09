@@ -49,6 +49,7 @@
       separator(),
       { id: "import-markdown", label: "Import Markdown…" },
       { id: "import-html", label: "Import HTML…" },
+      { id: "import-folder", label: "Import Folder…" },
       separator(),
       { id: "export-markdown", label: "Export Markdown…", disabled: noNote },
       { id: "export-html", label: "Export HTML…", disabled: noNote },

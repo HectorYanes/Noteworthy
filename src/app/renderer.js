@@ -508,8 +508,7 @@ async function deleteNotebook(id) {
 
 async function importNotes(kind) {
   await flushSave();
-  const state = store.get();
-  const bookId = state.filter.kind === "book" ? state.filter.value : "book:inbox";
+  const bookId = importBookId();
   const notes =
     kind === "html"
       ? await transferApi.importHtml({ bookId })
@@ -525,6 +524,34 @@ async function importNotes(kind) {
   views.library.render();
   await openNote(notes[0]._id);
   setStatus(`Imported ${notes.length} note${notes.length === 1 ? "" : "s"}`, "info");
+}
+
+// Both import paths send the open notebook when the list is filtered by one,
+// and the inbox otherwise.
+function importBookId() {
+  const state = store.get();
+  return state.filter.kind === "book" ? state.filter.value : "book:inbox";
+}
+
+// A folder import creates the notebooks it needs, so they are reloaded before
+// the status line reports what the import produced.
+async function importFolder() {
+  await flushSave();
+  const bookId = importBookId();
+  const result = await transferApi.importFolder({ bookId });
+
+  if (result.canceled) {
+    setStatus("Import canceled", "info");
+    return;
+  }
+
+  const { notes, notebooks, skipped } = result;
+  const summary =
+    `Imported ${notes.length} note${notes.length === 1 ? "" : "s"}` +
+    ` into ${notebooks.length} notebook${notebooks.length === 1 ? "" : "s"}`;
+
+  await reloadNotebooks();
+  setStatus(skipped.length > 0 ? `${summary} (${skipped.length} skipped)` : summary, "info");
 }
 
 async function exportNote(kind) {
@@ -571,6 +598,8 @@ async function runMenuAction(id) {
       return importNotes("markdown");
     case "import-html":
       return importNotes("html");
+    case "import-folder":
+      return importFolder();
     case "export-markdown":
       return exportNote("markdown");
     case "export-html":
