@@ -1,5 +1,9 @@
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
 const test = require("node:test");
+
+const ROOT = path.join(__dirname, "..", "..");
 
 const views = {
   editor: require("../../src/editor/editor.view"),
@@ -39,4 +43,16 @@ test("renderer feature apis expose bridge-backed functions", () => {
     const functions = Object.values(api).filter((value) => typeof value === "function");
     assert.ok(functions.length > 0, `${name} exposes at least one function`);
   }
+});
+
+test("format menu ids dispatch through the shared transform map", () => {
+  const renderer = fs.readFileSync(path.join(ROOT, "src", "app", "renderer.js"), "utf8");
+  const editor = fs.readFileSync(path.join(ROOT, "src", "editor", "editor.view.js"), "utf8");
+
+  assert.match(renderer, /appMenu\.formatAction\(/);
+  assert.match(renderer, /views\.editor\.formatLines\(/);
+  assert.match(renderer, /views\.editor\.insertTemplate\(/);
+
+  assert.match(editor, /appMenu\.applyLinePrefix\(/);
+  assert.match(editor, /appMenu\.insertBlock\(/);
 });

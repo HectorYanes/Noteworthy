@@ -197,9 +197,43 @@
         suffix,
         placeholder,
       );
+      commit(result);
+    }
+
+    function commit(result) {
+      const target = elements.noteBody;
       target.value = result.value;
       target.setSelectionRange(result.selectionStart, result.selectionEnd);
       target.dispatchEvent(new Event("input"));
+    }
+
+    // Block formats cannot wrap a selection, so they rewrite whole lines.
+    function formatLines(prefix, pattern) {
+      const target = elements.noteBody;
+      target.focus();
+      commit(
+        appMenu.applyLinePrefix(
+          target.value,
+          target.selectionStart,
+          target.selectionEnd,
+          prefix,
+          pattern,
+        ),
+      );
+    }
+
+    function insertTemplate(block, select) {
+      const target = elements.noteBody;
+      target.focus();
+      commit(
+        appMenu.insertBlock(
+          target.value,
+          target.selectionStart,
+          target.selectionEnd,
+          block,
+          { select },
+        ),
+      );
     }
 
     for (const button of elements.modeButtons) {
@@ -249,7 +283,9 @@
       exec,
       field,
       focusTemplatePicker,
+      formatLines,
       formatSelection,
+      insertTemplate,
       populate,
       read,
       renderMeta,

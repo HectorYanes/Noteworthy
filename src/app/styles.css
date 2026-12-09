@@ -12,6 +12,11 @@
   --chip: #e6e6ec;
   --danger: #c8443a;
   --control-border: #8a8a93;
+  --callout-note: #2a63d4;
+  --callout-tip: #1f7a4f;
+  --callout-important: #7a4fd0;
+  --callout-warning: #a86b00;
+  --callout-caution: #c8443a;
   --editor-font-size: 13px;
   --preview-font-size: 14.5px;
   --reading-width: 720px;
@@ -37,6 +42,11 @@
   --chip: #2c2c34;
   --danger: #ff7b70;
   --control-border: #6f6f7a;
+  --callout-note: #6b9bff;
+  --callout-tip: #5fd39b;
+  --callout-important: #b08cff;
+  --callout-warning: #e0b050;
+  --callout-caution: #ff7b70;
 }
 
 * {
@@ -996,6 +1006,92 @@ button[aria-pressed="true"] {
 
 .preview a {
   color: var(--accent);
+}
+
+.preview table {
+  width: 100%;
+  margin: 0.7em 0;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+
+.preview th,
+.preview td {
+  border: 1px solid var(--border);
+  padding: 6px 10px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.preview th {
+  background: var(--panel-muted);
+  font-weight: 600;
+}
+
+.preview .align-left {
+  text-align: left;
+}
+
+.preview .align-center {
+  text-align: center;
+}
+
+.preview .align-right {
+  text-align: right;
+}
+
+.preview li.task-item {
+  list-style: none;
+  margin-left: -1.1em;
+}
+
+.preview li.task-item label {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.preview li.task-item input {
+  accent-color: var(--accent);
+  margin: 0;
+}
+
+.preview .callout {
+  margin: 0.7em 0;
+  padding: 8px 12px;
+  border-left: 3px solid var(--callout-note);
+  border-radius: 4px;
+  background: var(--panel-muted);
+  color: var(--text);
+}
+
+.preview .callout-title {
+  margin: 0 0 4px;
+  font-weight: 600;
+}
+
+.preview .callout p:last-child {
+  margin-bottom: 0;
+}
+
+.preview .callout-note {
+  border-left-color: var(--callout-note);
+}
+
+.preview .callout-tip {
+  border-left-color: var(--callout-tip);
+}
+
+.preview .callout-important {
+  border-left-color: var(--callout-important);
+}
+
+.preview .callout-warning {
+  border-left-color: var(--callout-warning);
+}
+
+.preview .callout-caution {
+  border-left-color: var(--callout-caution);
 }
 
 .status {

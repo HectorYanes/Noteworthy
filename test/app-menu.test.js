@@ -1,7 +1,18 @@
 const assert = require("node:assert/strict");
 const test = require("node:test");
 
-const { applyFormat, buildMenu } = require("../src/menu/menu.model");
+const {
+  CALLOUT_TYPES,
+  FORMAT_CALLOUTS,
+  FORMAT_PREFIXES,
+  TABLE_TEMPLATE,
+  applyFormat,
+  applyLinePrefix,
+  buildMenu,
+  calloutBlock,
+  formatAction,
+  insertBlock,
+} = require("../src/menu/menu.model");
 
 function group(menu, id) {
   return menu.find((entry) => entry.id === id);
@@ -131,5 +142,247 @@ test("applyFormat wraps the selection and keeps the selected text active", () =>
     value: "[text](url)",
     selectionStart: 1,
     selectionEnd: 5,
+  });
+});
+
+test("applyLinePrefix prefixes the current line when nothing is selected", () => {
+  assert.deepEqual(applyLinePrefix("hello", 2, 2, "## "), {
+    value: "## hello",
+    selectionStart: 0,
+    selectionEnd: 8,
+  });
+});
+
+test("applyLinePrefix prefixes every line the selection touches", () => {
+  assert.deepEqual(applyLinePrefix("one\ntwo", 0, 7, "- "), {
+    value: "- one\n- two",
+    selectionStart: 0,
+    selectionEnd: 11,
+  });
+
+  assert.deepEqual(applyLinePrefix("a\nbb\nc", 3, 4, "> "), {
+    value: "a\n> bb\nc",
+    selectionStart: 2,
+    selectionEnd: 6,
+  });
+});
+
+test("applyLinePrefix toggles off when every line already carries it", () => {
+  assert.deepEqual(applyLinePrefix("- one\n- two", 0, 11, "- "), {
+    value: "one\ntwo",
+    selectionStart: 0,
+    selectionEnd: 7,
+  });
+
+  assert.deepEqual(applyLinePrefix("- one\n- two", 2, 2, "- "), {
+    value: "one\n- two",
+    selectionStart: 0,
+    selectionEnd: 3,
+  });
+});
+
+test("applyLinePrefix adds the prefix when only some lines carry it", () => {
+  assert.deepEqual(applyLinePrefix("- one\ntwo", 0, 11, "- "), {
+    value: "- - one\n- two",
+    selectionStart: 0,
+    selectionEnd: 13,
+  });
+});
+
+test("applyLinePrefix clamps a selection past the end", () => {
+  assert.deepEqual(applyLinePrefix("one", 99, 120, "1. "), {
+    value: "1. one",
+    selectionStart: 0,
+    selectionEnd: 6,
+  });
+});
+
+test("insertBlock starts the block on its own line and selects the placeholder", () => {
+  const result = insertBlock("hello", 5, 5, TABLE_TEMPLATE, { select: "Column" });
+
+  assert.equal(result.value, `hello\n${TABLE_TEMPLATE}`);
+  assert.equal(
+    result.value.slice(result.selectionStart, result.selectionEnd),
+    "Column",
+  );
+});
+
+test("insertBlock replaces the selected text and keeps the surrounding lines", () => {
+  const result = insertBlock("a\nold\nb", 2, 5, "| x |");
+
+  assert.equal(result.value, "a\n| x |\nb");
+  assert.equal(result.selectionStart, 7);
+  assert.equal(result.selectionEnd, 7);
+});
+
+test("insertBlock leaves a caret at the end when no placeholder is given", () => {
+  const result = insertBlock("", 0, 0, calloutBlock("NOTE"));
+
+  assert.equal(result.value, "> [!NOTE]\n> ");
+  assert.equal(result.selectionStart, result.value.length);
+  assert.equal(result.selectionEnd, result.value.length);
+});
+
+test("the table and callout templates carry the syntax the renderer reads", () => {
+  assert.equal(TABLE_TEMPLATE, "| Column | Column |\n| --- | --- |\n| Cell | Cell |");
+  assert.equal(calloutBlock("TIP"), "> [!TIP]\n> ");
+  assert.deepEqual(CALLOUT_TYPES, ["NOTE", "TIP", "IMPORTANT", "WARNING", "CAUTION"]);
+});
+
+test("the format menu exposes headings, lists, blockquote, table and callouts", () => {
+  const format = itemsById(group(buildMenu({ hasNote: true }), "format"));
+
+  assert.deepEqual(
+    format["format-heading"].submenu.map((item) => item.id),
+    ["format-heading-1", "format-heading-2", "format-heading-3", "format-heading-4"],
+  );
+  assert.deepEqual(
+    format["format-list"].submenu.map((item) => item.id),
+    ["format-bullet-list", "format-numbered-list", "format-task-list"],
+  );
+  assert.equal(format["format-blockquote"].label, "Blockquote");
+  assert.equal(format["format-table"].label, "Table");
+  assert.deepEqual(
+    format["format-callout"].submenu.map((item) => item.id),
+    [
+      "format-callout-note",
+      "format-callout-tip",
+      "format-callout-important",
+      "format-callout-warning",
+      "format-callout-caution",
+    ],
+  );
+});
+
+test("every new format entry is disabled without a note", () => {
+  const format = itemsById(group(buildMenu({}), "format"));
+
+  for (const id of [
+    "format-heading",
+    "format-list",
+    "format-blockquote",
+    "format-table",
+    "format-callout",
+  ]) {
+    assert.equal(format[id].disabled, true, `${id} is disabled`);
+    for (const child of format[id].submenu ?? []) {
+      assert.equal(child.disabled, true, `${child.id} is disabled`);
+    }
+  }
+
+  const enabled = itemsById(group(buildMenu({ hasNote: true }), "format"));
+  assert.equal(enabled["format-table"].disabled, false);
+  assert.equal(enabled["format-callout"].submenu[0].disabled, false);
+});
+
+function flatten(items) {
+  return items.flatMap((item) => [item, ...flatten(item.submenu ?? [])]);
+}
+
+test("the prefix map covers headings 1-4 and the three list kinds", () => {
+  assert.deepEqual(FORMAT_PREFIXES, {
+    "format-heading-1": "# ",
+    "format-heading-2": "## ",
+    "format-heading-3": "### ",
+    "format-heading-4": "#### ",
+    "format-bullet-list": "- ",
+    "format-numbered-list": "1. ",
+    "format-task-list": "- [ ] ",
+    "format-blockquote": "> ",
+  });
+
+  assert.deepEqual(Object.values(FORMAT_CALLOUTS), [
+    "NOTE",
+    "TIP",
+    "IMPORTANT",
+    "WARNING",
+    "CAUTION",
+  ]);
+});
+
+test("every block format entry maps to a transform and nothing is dead", () => {
+  const all = flatten(group(buildMenu({ hasNote: true }), "format").items);
+  const ids = all.map((item) => item.id).filter(Boolean);
+  const containers = ["format-heading", "format-list", "format-callout"];
+  const mapped = [
+    ...Object.keys(FORMAT_PREFIXES),
+    ...Object.keys(FORMAT_CALLOUTS),
+    "format-table",
+  ];
+
+  for (const id of mapped) {
+    assert.ok(ids.includes(id), `${id} is reachable in the menu`);
+  }
+
+  for (const id of ids) {
+    if (containers.includes(id)) {
+      continue;
+    }
+    if (["format-bold", "format-italic", "format-code", "format-link"].includes(id)) {
+      continue;
+    }
+    assert.ok(mapped.includes(id), `${id} has a transform`);
+  }
+});
+
+test("every format id resolves to the transform that inserts its syntax", () => {
+  for (const [id, prefix] of Object.entries(FORMAT_PREFIXES)) {
+    if (id === "format-task-list") {
+      assert.deepEqual(formatAction(id), {
+        kind: "prefix",
+        prefix,
+        pattern: /^\s*[-*+]\s\[[ xX]\]\s/,
+      });
+      continue;
+    }
+    assert.deepEqual(formatAction(id), { kind: "prefix", prefix });
+  }
+
+  for (const [id, type] of Object.entries(FORMAT_CALLOUTS)) {
+    assert.deepEqual(formatAction(id), { kind: "block", block: `> [!${type}]\n> ` });
+  }
+
+  assert.deepEqual(formatAction("format-table"), {
+    kind: "block",
+    block: TABLE_TEMPLATE,
+    select: "Column",
+  });
+  assert.equal(formatAction("format-bold"), null);
+  assert.equal(formatAction("navigate-all"), null);
+});
+
+test("the task list format normalizes a checked item instead of doubling it", () => {
+  const pattern = formatAction("format-task-list").pattern;
+
+  assert.deepEqual(applyLinePrefix("- [x] done", 0, 0, "- [ ] ", pattern), {
+    value: "- [ ] done",
+    selectionStart: 0,
+    selectionEnd: 10,
+  });
+
+  assert.deepEqual(applyLinePrefix("* [X] done", 0, 0, "- [ ] ", pattern), {
+    value: "- [ ] done",
+    selectionStart: 0,
+    selectionEnd: 10,
+  });
+
+  assert.deepEqual(applyLinePrefix("- [ ] done", 0, 0, "- [ ] ", pattern), {
+    value: "done",
+    selectionStart: 0,
+    selectionEnd: 4,
+  });
+
+  assert.deepEqual(applyLinePrefix("- [x] one\ntwo", 0, 11, "- [ ] ", pattern), {
+    value: "- [ ] one\n- [ ] two",
+    selectionStart: 0,
+    selectionEnd: 19,
+  });
+});
+
+test("a prefix with no pattern keeps the literal toggle", () => {
+  assert.deepEqual(applyLinePrefix("- [ ] done", 0, 0, "- "), {
+    value: "[ ] done",
+    selectionStart: 0,
+    selectionEnd: 8,
   });
 });
