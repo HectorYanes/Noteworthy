@@ -7,8 +7,17 @@ function registerAppHandlers({
   appVersion = "0.0.1",
   windowFromEvent,
   contextMenu,
+  clipboard,
 } = {}) {
   ipcMain.handle("app:info", () => ({ name: "Noteworthy", version: appVersion }));
+
+  ipcMain.handle("app:copy-text", (_event, text) => {
+    if (!clipboard || typeof text !== "string" || text.length === 0) {
+      return false;
+    }
+    clipboard.writeText(text);
+    return true;
+  });
 
   ipcMain.handle("app:context-menu", async (event, payload) => {
     if (!contextMenu) {

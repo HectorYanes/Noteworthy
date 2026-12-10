@@ -101,7 +101,7 @@ test("opens the note menu for a right-clicked note and runs the chosen action", 
   assert.equal(event.prevented, true);
   assert.equal(calls.show.length, 1);
   const labels = calls.show[0].items.filter((item) => item.id).map((item) => item.id);
-  assert.deepEqual(labels, ["move-note", "duplicate-note", "pin-note", "trash-note"]);
+  assert.deepEqual(labels, ["move-note", "duplicate-note", "pin-note", "copy-note-link", "trash-note"]);
 
   assert.equal(calls.run.length, 1);
   assert.equal(calls.run[0].id, "pin-note");

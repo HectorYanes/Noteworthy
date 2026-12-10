@@ -436,3 +436,12 @@ test("sort menu ids resolve back to a sort and unknown ids do not", () => {
   assert.equal(sortFromMenuId("format-bold"), null);
   assert.equal(sortFromMenuId(undefined), null);
 });
+
+test("the Edit menu can copy a note link, and only with a note", () => {
+  const withoutNote = itemsById(group(buildMenu(), "edit"));
+  assert.equal(withoutNote["copy-note-link"].label, "Copy Note Link");
+  assert.equal(withoutNote["copy-note-link"].disabled, true);
+
+  const withNote = itemsById(group(buildMenu({ hasNote: true }), "edit"));
+  assert.equal(withNote["copy-note-link"].disabled, false);
+});

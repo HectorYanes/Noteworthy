@@ -1,5 +1,5 @@
 const path = require("node:path");
-const { app, BrowserWindow, dialog, ipcMain, Menu, protocol } = require("electron");
+const { app, BrowserWindow, dialog, ipcMain, Menu, protocol, clipboard } = require("electron");
 
 const { DocumentStore } = require("../shared/document-store");
 const { NotesService } = require("../notes/notes.service");
@@ -27,6 +27,7 @@ const { createContextMenuAdapter } = require("./context-menu.adapter");
 const { createPreferencesController } = require("../preferences/preferences.window");
 const { registerPreferencesHandlers } = require("../preferences/preferences.ipc");
 const { start } = require("./shell");
+const { createNoteLinks } = require("./deep-link");
 const { copyMissingUserData } = require("./user-data");
 
 protocol.registerSchemesAsPrivileged([
@@ -39,6 +40,25 @@ protocol.registerSchemesAsPrivileged([
 let store;
 let pluginHost;
 let preferences;
+let mainWindow;
+let noteLinks;
+
+function focusMainWindow() {
+  if (!mainWindow || mainWindow.isDestroyed()) {
+    return;
+  }
+  if (mainWindow.isMinimized()) {
+    mainWindow.restore();
+  }
+  mainWindow.focus();
+}
+
+function openNoteFromLink(noteId) {
+  if (!mainWindow || mainWindow.isDestroyed()) {
+    return;
+  }
+  mainWindow.webContents.send("app:open-note", noteId);
+}
 
 function migrateLegacyUserData() {
   const oldDir = path.join(app.getPath("appData"), "my-ink-drop");
@@ -111,6 +131,7 @@ async function openShell() {
     appVersion: app.getVersion(),
     windowFromEvent: (event) => BrowserWindow.fromWebContents(event.sender),
     contextMenu: createContextMenuAdapter({ Menu }),
+    clipboard,
   });
 
   const shell = start({
@@ -131,6 +152,12 @@ async function openShell() {
         },
       };
     },
+  });
+  mainWindow = shell.window;
+
+  // A link can arrive before the renderer exists, so it waits for the load.
+  shell.window.webContents.on("did-finish-load", () => {
+    noteLinks?.markReady();
   });
 
   preferences = createPreferencesController({
@@ -157,10 +184,26 @@ function closeStore() {
   }
 }
 
-app.whenReady().then(() => {
-  Menu.setApplicationMenu(null);
-  return openShell();
+noteLinks = createNoteLinks({
+  app,
+  argv: process.argv,
+  focusWindow: focusMainWindow,
+  openNote: openNoteFromLink,
 });
+noteLinks.attach();
+
+const singleInstance = app.requestSingleInstanceLock();
+
+if (singleInstance) {
+  app.whenReady().then(() => {
+    Menu.setApplicationMenu(null);
+    return openShell();
+  });
+} else {
+  // The running instance already owns the database and receives the arguments
+  // through `second-instance`.
+  app.quit();
+}
 
 app.on("window-all-closed", () => {
   if (process.platform !== "darwin") {

@@ -123,3 +123,33 @@ test("a context menu without a window or an adapter resolves null", async () => 
   registerAppHandlers({ ipcMain: noAdapter, windowFromEvent: () => fakeWindow() });
   assert.equal(await noAdapter.handlers.get("app:context-menu")({}, { items: [] }), null);
 });
+
+test("copy text writes the clipboard through the injected adapter", async () => {
+  const ipcMain = fakeIpcMain();
+  const copied = [];
+  registerAppHandlers({ ipcMain, clipboard: { writeText: (text) => copied.push(text) } });
+
+  const result = await ipcMain.handlers.get("app:copy-text")({}, "noteworthy://note/note:x");
+
+  assert.equal(result, true);
+  assert.deepEqual(copied, ["noteworthy://note/note:x"]);
+});
+
+test("copy text without a clipboard reports failure instead of throwing", async () => {
+  const ipcMain = fakeIpcMain();
+  registerAppHandlers({ ipcMain });
+
+  assert.equal(await ipcMain.handlers.get("app:copy-text")({}, "anything"), false);
+});
+
+test("copy text refuses a payload that is not a non-empty string", async () => {
+  const ipcMain = fakeIpcMain();
+  const copied = [];
+  registerAppHandlers({ ipcMain, clipboard: { writeText: (text) => copied.push(text) } });
+  const copy = ipcMain.handlers.get("app:copy-text");
+
+  for (const payload of [undefined, null, "", 42, {}]) {
+    assert.equal(await copy({}, payload), false, `refused: ${String(payload)}`);
+  }
+  assert.deepEqual(copied, []);
+});

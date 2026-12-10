@@ -46,4 +46,8 @@ contextBridge.exposeInMainWorld("noteworthy", {
   listPlugins: () => ipcRenderer.invoke("app:plugins"),
   showContextMenu: (payload) => ipcRenderer.invoke("app:context-menu", payload),
   windowCommand: (command) => ipcRenderer.invoke("app:window-command", command),
+  copyText: (text) => ipcRenderer.invoke("app:copy-text", text),
+  onOpenNote: (callback) => {
+    ipcRenderer.on("app:open-note", (_event, noteId) => callback(noteId));
+  },
 });

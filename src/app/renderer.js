@@ -12,6 +12,7 @@ const preferences = window.noteworthyPreferences;
 const appMenu = window.noteworthyAppMenu;
 const { createStore } = window.noteworthyStore;
 const noteHelpers = window.noteworthyNotes;
+const noteLink = window.noteworthyNoteLink;
 
 const isMac = /Mac|iPhone|iPad|iPod/.test(navigator.platform ?? "");
 
@@ -246,6 +247,43 @@ async function openNote(id) {
   views.preview.render(note.body);
   views.tags.render();
   views.notes.render();
+}
+
+async function copyNoteLink(noteId) {
+  const target = noteId
+    ? store.get().allNotes.find((note) => note._id === noteId)
+    : store.get().selectedNote;
+  if (!target) {
+    setStatus("Select a note first", "info");
+    return;
+  }
+  const copied = await api.copyText(noteLink.noteUri(target._id));
+  setStatus(copied ? "Note link copied" : "Could not copy the note link", copied ? "info" : "error");
+}
+
+async function openNoteFromLink(noteId) {
+  try {
+    await flushSave();
+    const note = await notesApi.getNote(noteId);
+    if (!note) {
+      throw new Error(`Note not found: ${noteId}`);
+    }
+    const state = store.get();
+    // A trashed or template note belongs to a pseudo book; the rest of the app
+    // reads those as filter kinds, never as a notebook id.
+    if (note.bookId === "trash" || note.bookId === "template") {
+      if (state.filter.kind !== note.bookId) {
+        await selectFilter(note.bookId, undefined);
+      }
+    } else if (state.filter.kind !== "book" || state.filter.value !== note.bookId) {
+      await selectFilter("book", note.bookId);
+    }
+    await openNote(note._id);
+    views.notes.revealSelected();
+    setStatus(`Opened \u201c${note.title || "Untitled"}\u201d from a link.`, "info");
+  } catch (error) {
+    setStatus(`Could not open that note link: ${error?.message ?? String(error)}`, "error");
+  }
 }
 
 async function selectFilter(kind, value) {
@@ -668,6 +706,8 @@ async function runMenuAction(id) {
       return applyTheme("light");
     case "theme-dark":
       return applyTheme("dark");
+    case "copy-note-link":
+      return copyNoteLink();
     case "preferences":
       return api.openPreferences();
     case "navigate-all":
@@ -731,6 +771,8 @@ async function runContextMenuAction(id, data = {}) {
       return views.library.openDialog(data.book?._id);
     case "delete-notebook":
       return views.library.requestDelete(data.book?._id);
+    case "copy-note-link":
+      return copyNoteLink(data.note?._id);
     case "duplicate-note":
       return duplicateNote(data.note?._id);
     case "pin-note":
@@ -750,6 +792,7 @@ const actions = {
   changeStatus,
   createNote,
   createNoteFromTemplate,
+  copyNoteLink,
   createNotebook,
   currentThemeMode,
   deleteNote,
@@ -765,6 +808,7 @@ const actions = {
   moveNoteToBook,
   onBodyInput,
   openNote,
+  openNoteFromLink,
   removeTag,
   restoreNote,
   restoreRevision,
@@ -851,6 +895,12 @@ async function init() {
 applyTheme(currentThemeMode(), { persist: false });
 
 init().catch(reportError);
+
+if (typeof api.onOpenNote === "function") {
+  api.onOpenNote((noteId) => {
+    openNoteFromLink(noteId).catch(reportError);
+  });
+}
 
 if (typeof api.onPreferencesChanged === "function") {
   api.onPreferencesChanged(applyPreferencesFromStorage);
