@@ -26,6 +26,9 @@ contextBridge.exposeInMainWorld("noteworthy", {
   removeTag: (noteId, tagId) => ipcRenderer.invoke("documents:remove-tag", { noteId, tagId }),
   setTagColor: (tagId, color) =>
     ipcRenderer.invoke("documents:set-tag-color", { tagId, color }),
+  listRevisions: (noteId) => ipcRenderer.invoke("documents:list-revisions", noteId),
+  getRevision: (id) => ipcRenderer.invoke("documents:get-revision", id),
+  restoreRevision: (id) => ipcRenderer.invoke("documents:restore-revision", id),
   importMarkdown: (options) => ipcRenderer.invoke("transfer:import-markdown", options),
   importHtml: (options) => ipcRenderer.invoke("transfer:import-html", options),
   importFolder: (options) => ipcRenderer.invoke("transfer:import-folder", options),

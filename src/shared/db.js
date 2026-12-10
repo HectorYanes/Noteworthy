@@ -17,6 +17,17 @@ CREATE TABLE IF NOT EXISTS changes (
   rev TEXT NOT NULL,
   deleted INTEGER NOT NULL DEFAULT 0
 );
+CREATE TABLE IF NOT EXISTS note_revisions (
+  id TEXT PRIMARY KEY,
+  note_id TEXT NOT NULL,
+  title TEXT NOT NULL,
+  body TEXT NOT NULL,
+  status TEXT NOT NULL,
+  tags TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS note_revisions_by_note
+  ON note_revisions (note_id, created_at);
 `;
 
 function openDatabase(databasePath = ":memory:") {

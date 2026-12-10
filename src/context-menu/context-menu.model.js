@@ -48,7 +48,7 @@
     );
   }
 
-  function noteItems({ note, notebooks = [] } = {}) {
+  function noteItems({ note, notebooks = [], hasRevisions = false } = {}) {
     if (!note) {
       return [];
     }
@@ -67,6 +67,9 @@
       },
       { id: "duplicate-note", label: "Duplicate Note", enabled: !trashed },
       { id: "pin-note", label: note.pinned ? "Unpin Note" : "Pin Note", enabled: !trashed },
+      // A note that never had history has nothing to show, so the entry only
+      // exists once a snapshot does.
+      ...(hasRevisions ? [{ id: "show-revisions", label: "Revisions\u2026" }] : []),
       separator(),
       { id: "trash-note", label: "Move to Trash", enabled: !trashed },
     ];

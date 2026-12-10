@@ -13,6 +13,7 @@ const views = {
   palette: require("../../src/palette/palette.view"),
   plugins: require("../../src/plugins/plugins.view"),
   preview: require("../../src/preview/preview.view"),
+  revisions: require("../../src/notes/revisions.view"),
   tags: require("../../src/tags/tags.view"),
   transfer: require("../../src/transfer/transfer.view"),
 };

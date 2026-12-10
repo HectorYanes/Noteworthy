@@ -36,14 +36,18 @@ function createScope() {
   return { listeners, view: window.noteworthyContextMenuView };
 }
 
-function setup({ state = {}, chosen = null } = {}) {
+function setup({ state = {}, chosen = null, revisions = [] } = {}) {
   const scope = createScope();
-  const calls = { show: [], run: [] };
+  const calls = { show: [], run: [], revisions: [] };
   const errors = [];
 
   const view = scope.view.mount({
     store: { get: () => state },
     api: {
+      listRevisions(noteId) {
+        calls.revisions.push(noteId);
+        return Promise.resolve(revisions);
+      },
       showContextMenu(payload) {
         calls.show.push(payload);
         return Promise.resolve(chosen);
@@ -102,6 +106,33 @@ test("opens the note menu for a right-clicked note and runs the chosen action", 
   assert.equal(calls.run.length, 1);
   assert.equal(calls.run[0].id, "pin-note");
   assert.equal(calls.run[0].data.note, NOTE);
+});
+
+test("asks the bridge for the note history and offers Revisions when it exists", async () => {
+  const { calls, view } = setup({
+    state: STATE,
+    chosen: "show-revisions",
+    revisions: [{ id: "revision:1", createdAt: 1_000 }],
+  });
+  const button = fakeNode({ matches: ["#notes .note"], dataset: { noteId: "note:1" } });
+
+  await view.open(eventFor(fakeNode({ parentElement: button })));
+
+  assert.deepEqual(calls.revisions, ["note:1"]);
+  const shown = calls.show[0].items.filter((item) => item.id).map((item) => item.id);
+  assert.ok(shown.includes("show-revisions"));
+  assert.equal(calls.run[0].id, "show-revisions");
+  assert.equal(calls.run[0].data.note, NOTE);
+});
+
+test("leaves Revisions out when the note has no history", async () => {
+  const { calls, view } = setup({ state: STATE, chosen: null, revisions: [] });
+  const button = fakeNode({ matches: ["#notes .note"], dataset: { noteId: "note:1" } });
+
+  await view.open(eventFor(fakeNode({ parentElement: button })));
+
+  const shown = calls.show[0].items.filter((item) => item.id).map((item) => item.id);
+  assert.equal(shown.includes("show-revisions"), false);
 });
 
 test("passes the tag and whether the open note carries it", async () => {

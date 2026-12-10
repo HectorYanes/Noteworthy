@@ -5,10 +5,12 @@ const test = require("node:test");
 
 const ROOT = path.join(__dirname, "..");
 const OPT_IN = [
-  "src/shared/validation.js",
+  "src/notes/note-revisions.repository.js",
+  "src/notes/note-revisions.service.js",
   "src/shared/frontmatter.js",
-  "src/shared/tag-colors.js",
   "src/shared/note-view.js",
+  "src/shared/tag-colors.js",
+  "src/shared/validation.js",
   "src/transfer/folder-import.js",
 ];
 
@@ -34,7 +36,7 @@ test("tsconfig keeps the opt-in gate without weakening it", () => {
   assert.deepEqual(config.include, ["src"]);
 });
 
-test("exactly the five listed files opt in with @ts-check", () => {
+test("exactly the listed files opt in with @ts-check", () => {
   const opted = jsFiles(path.join(ROOT, "src")).filter((file) => read(file).includes("// @ts-check"));
   assert.deepEqual(opted.sort(), OPT_IN.slice().sort());
 });

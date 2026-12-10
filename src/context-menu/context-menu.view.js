@@ -5,7 +5,7 @@
     const { store, api, actions, reportError } = context;
     const model = global.noteworthyContextMenu;
 
-    function dataFor(resolved) {
+    async function dataFor(resolved) {
       const state = store.get();
       const node = resolved.element;
       const dataset = node?.dataset ?? {};
@@ -17,7 +17,13 @@
 
       if (resolved.id === "note") {
         const note = state.allNotes.find((item) => item._id === dataset.noteId);
-        return { note, notebooks: state.notebooks };
+        // Ask the main process only for the note being right-clicked, and only
+        // when the bridge offers the channel.
+        const hasRevisions =
+          note && typeof api.listRevisions === "function"
+            ? (await api.listRevisions(note._id)).length > 0
+            : false;
+        return { note, notebooks: state.notebooks, hasRevisions };
       }
 
       if (resolved.id === "tag") {
@@ -41,7 +47,7 @@
         return;
       }
 
-      const data = dataFor(resolved);
+      const data = await dataFor(resolved);
       const { items } = model.buildMenu({ context: resolved.id, data });
       if (items.length === 0) {
         return;

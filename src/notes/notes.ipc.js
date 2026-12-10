@@ -17,9 +17,18 @@ const CHANNELS = [
   "documents:add-tag",
   "documents:remove-tag",
   "documents:set-tag-color",
+  "documents:list-revisions",
+  "documents:get-revision",
+  "documents:restore-revision",
 ];
 
-function registerDocumentHandlers({ ipcMain, service, tagsService, notebooksService }) {
+function registerDocumentHandlers({
+  ipcMain,
+  service,
+  tagsService,
+  notebooksService,
+  revisionsService,
+}) {
   ipcMain.handle("documents:list-notebooks", () => notebooksService.listNotebooks());
   ipcMain.handle("documents:list-notes", (_event, options = {}) =>
     service.listNotes({ bookId: options.bookId }),
@@ -62,6 +71,9 @@ function registerDocumentHandlers({ ipcMain, service, tagsService, notebooksServ
   ipcMain.handle("documents:set-tag-color", (_event, { tagId, color } = {}) =>
     tagsService.setColor(tagId, color),
   );
+  ipcMain.handle("documents:list-revisions", (_event, noteId) => revisionsService.list(noteId));
+  ipcMain.handle("documents:get-revision", (_event, id) => revisionsService.get(id));
+  ipcMain.handle("documents:restore-revision", (_event, id) => service.restoreRevision(id));
 }
 
 module.exports = { CHANNELS, registerDocumentHandlers };

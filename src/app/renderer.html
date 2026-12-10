@@ -246,6 +246,32 @@
         <button id="tag-dialog-close" type="button" class="text-button">Close</button>
       </div>
     </dialog>
+    <dialog
+      id="revisions-dialog"
+      class="info-dialog revisions-dialog"
+      aria-labelledby="revisions-dialog-title"
+    >
+      <h2 id="revisions-dialog-title" class="info-dialog-title">Revisions</h2>
+      <div class="revisions-body">
+        <div
+          id="revisions-list"
+          class="revisions-list"
+          role="group"
+          aria-label="Saved revisions"
+        ></div>
+        <div class="revisions-pane">
+          <p id="revisions-meta" class="revisions-meta"></p>
+          <pre id="revisions-preview" class="revisions-preview"></pre>
+        </div>
+      </div>
+      <div class="dialog-actions">
+        <span class="dialog-spacer"></span>
+        <button id="revisions-close" type="button" class="text-button">Close</button>
+        <button id="revisions-restore" type="button" class="text-button primary" disabled>
+          Restore
+        </button>
+      </div>
+    </dialog>
     <dialog id="palette-dialog" class="palette" aria-labelledby="palette-title">
       <div class="palette-bar">
         <span id="palette-title" class="palette-title">Notes</span>
@@ -287,6 +313,7 @@
     <script src="../preview/preview.view.js"></script>
     <script src="../editor/editor.view.js"></script>
     <script src="../notes/notes.view.js"></script>
+    <script src="../notes/revisions.view.js"></script>
     <script src="../library/library.view.js"></script>
     <script src="../tags/tags.view.js"></script>
     <script src="../plugins/plugins.view.js"></script>

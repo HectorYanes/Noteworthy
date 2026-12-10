@@ -93,6 +93,26 @@ test("labels the pin action from the current state", () => {
   assert.equal(items.find((item) => item.id === "pin-note").label, "Unpin Note");
 });
 
+test("offers Revisions only for a note that has history", () => {
+  const note = { _id: "note:1", bookId: "book:inbox", pinned: false };
+
+  const without = noteItems({ note });
+  assert.equal(without.some((item) => item.id === "show-revisions"), false);
+
+  const withHistory = noteItems({ note, hasRevisions: true });
+  assert.deepEqual(ids(withHistory), [
+    "move-note",
+    "duplicate-note",
+    "pin-note",
+    "show-revisions",
+    "trash-note",
+  ]);
+  assert.equal(
+    withHistory.find((item) => item.id === "show-revisions").label,
+    "Revisions\u2026",
+  );
+});
+
 test("disables note actions that need a live note", () => {
   const items = noteItems({
     note: { _id: "note:1", bookId: "trash", pinned: false },
