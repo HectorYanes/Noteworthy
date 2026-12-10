@@ -12,10 +12,10 @@ function registerAppHandlers({
   ipcMain.handle("app:info", () => ({ name: "Noteworthy", version: appVersion }));
 
   ipcMain.handle("app:copy-text", (_event, text) => {
-    if (!clipboard) {
+    if (!clipboard || typeof text !== "string" || text.length === 0) {
       return false;
     }
-    clipboard.writeText(String(text ?? ""));
+    clipboard.writeText(text);
     return true;
   });
 

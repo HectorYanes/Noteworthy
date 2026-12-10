@@ -30,7 +30,7 @@ function extract(name) {
 
 const ACTIONS = ["openNoteFromLink", "copyNoteLink", "createNote", "importBookId"].map(extract);
 
-function harness({ notes = [], filter = { kind: "all" }, selectedNote, query = "" } = {}) {
+function harness({ notes = [], filter = { kind: "all" }, selectedNote, query = "", copyOk = true } = {}) {
   const calls = [];
   const statuses = [];
   const created = [];
@@ -79,7 +79,7 @@ function harness({ notes = [], filter = { kind: "all" }, selectedNote, query = "
     api: {
       copyText: async (text) => {
         calls.push(`clipboard:${text}`);
-        return true;
+        return copyOk;
       },
     },
     noteLink: { noteUri },
@@ -162,4 +162,14 @@ test("copying with nothing selected reports instead of writing", async () => {
   assert.deepEqual(calls, []);
   assert.equal(statuses.length, 1);
   assert.equal(statuses[0].kind, "info");
+});
+
+test("a clipboard that refuses reports an error instead of success", async () => {
+  const { actions, calls, statuses } = harness({ notes: [LIVE], selectedNote: LIVE, copyOk: false });
+  await actions.copyNoteLink();
+
+  assert.deepEqual(calls, [`clipboard:${noteUri(LIVE._id)}`]);
+  assert.equal(statuses.length, 1);
+  assert.equal(statuses[0].kind, "error");
+  assert.equal(statuses[0].message, "Could not copy the note link");
 });

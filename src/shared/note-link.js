@@ -43,6 +43,10 @@
     if (url.hostname !== NOTE_LINK_HOST || url.port || url.search || url.hash) {
       return null;
     }
+    // `noteworthy://user:pw@note/<id>` is not one of our links.
+    if (url.username || url.password) {
+      return null;
+    }
     const segment = url.pathname.replace(/^\/+/, "").replace(/\/+$/, "");
     if (!segment) {
       return null;

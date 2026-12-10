@@ -36,6 +36,8 @@ test("anything else is null and never throws", () => {
     "https://note/note:abc",
     "noteworthy://notes/note:abc",
     "noteworthy:note:abc",
+    `noteworthy://user:pw@note/${ID}`,
+    `noteworthy://note@evil.example/note/${ID}`,
     `noteworthy:///note/${ID}`,
     "noteworthy://note/note:%ED%A0%80",
     "noteworthy://note/note:%0Aabc",
