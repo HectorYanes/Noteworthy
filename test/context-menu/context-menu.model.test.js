@@ -81,7 +81,7 @@ test("builds note actions with a move submenu that skips the current notebook", 
     ],
   });
 
-  assert.deepEqual(ids(items), ["move-note", "duplicate-note", "pin-note", "trash-note"]);
+  assert.deepEqual(ids(items), ["move-note", "duplicate-note", "pin-note", "copy-note-link", "trash-note"]);
   const move = items.find((item) => item.id === "move-note");
   assert.equal(move.enabled, true);
   assert.deepEqual(move.submenu, [{ id: "move-note:book:learn", label: "Learn" }]);
@@ -105,6 +105,7 @@ test("offers Revisions only for a note that has history", () => {
     "duplicate-note",
     "pin-note",
     "show-revisions",
+    "copy-note-link",
     "trash-note",
   ]);
   assert.equal(
@@ -122,6 +123,12 @@ test("disables note actions that need a live note", () => {
   for (const id of ["move-note", "duplicate-note", "pin-note", "trash-note"]) {
     assert.equal(items.find((item) => item.id === id).enabled, false, `${id} is disabled`);
   }
+
+  assert.notEqual(
+    items.find((item) => item.id === "copy-note-link").enabled,
+    false,
+    "a trashed note can still be linked",
+  );
 
   const orphan = noteItems({
     note: { _id: "note:2", bookId: "book:inbox" },
@@ -165,7 +172,7 @@ test("text and preview menus use Electron roles", () => {
 test("builds the menu for each context and nothing for unknown targets", () => {
   const note = { _id: "note:1", bookId: "book:inbox" };
 
-  assert.equal(buildMenu({ context: "note", data: { note } }).items.length, 5);
+  assert.equal(buildMenu({ context: "note", data: { note } }).items.length, 6);
   assert.equal(buildMenu({ context: "editor" }).items.length, 8);
   assert.equal(buildMenu({ context: "preview" }).items.length, 3);
   assert.deepEqual(buildMenu({ context: "nowhere" }), { items: [] });

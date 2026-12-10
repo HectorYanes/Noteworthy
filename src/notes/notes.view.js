@@ -154,6 +154,20 @@
       );
     }
 
+    /**
+     * Bring the selected note's row into view after it was chosen from outside
+     * the list, such as a note link.
+     * @returns {boolean}
+     */
+    function revealSelected() {
+      const row = elements.notes.querySelector(".note.active");
+      if (!row || typeof row.scrollIntoView !== "function") {
+        return false;
+      }
+      row.scrollIntoView({ block: "nearest" });
+      return true;
+    }
+
     elements.noteSearch.addEventListener("input", () => {
       store.set({ query: elements.noteSearch.value });
       render();
@@ -166,7 +180,7 @@
       actions.emptyTrash().catch(reportError);
     });
 
-    return { render };
+    return { render, revealSelected };
   }
 
   const api = { emptyListMessage, listAnnouncement, mount };

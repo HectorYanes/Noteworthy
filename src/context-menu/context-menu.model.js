@@ -70,6 +70,7 @@
       // A note that never had history has nothing to show, so the entry only
       // exists once a snapshot does.
       ...(hasRevisions ? [{ id: "show-revisions", label: "Revisions\u2026" }] : []),
+      { id: "copy-note-link", label: "Copy Note Link" },
       separator(),
       { id: "trash-note", label: "Move to Trash", enabled: !trashed },
     ];

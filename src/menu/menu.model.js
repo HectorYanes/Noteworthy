@@ -64,6 +64,8 @@
       { id: "cut", label: "Cut", disabled: noNote },
       { id: "copy", label: "Copy", disabled: noNote },
       { id: "select-all", label: "Select All", disabled: noNote },
+      separator(),
+      { id: "copy-note-link", label: "Copy Note Link", disabled: noNote },
     ];
 
     const format = [

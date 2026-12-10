@@ -51,6 +51,7 @@ const MAIN_ONLY_FILES = new Set([
   "src/app/shell.js",
   "src/app/user-data.js",
   "src/app/app.ipc.js",
+  "src/app/deep-link.js",
   "src/preferences/preferences.window.js",
 ]);
 const RENDERER_ONLY_DIRS = [];

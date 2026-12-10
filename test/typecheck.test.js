@@ -8,6 +8,7 @@ const OPT_IN = [
   "src/notes/note-revisions.repository.js",
   "src/notes/note-revisions.service.js",
   "src/shared/frontmatter.js",
+  "src/shared/note-link.js",
   "src/shared/note-view.js",
   "src/shared/tag-colors.js",
   "src/shared/validation.js",
