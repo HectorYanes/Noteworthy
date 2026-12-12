@@ -45,3 +45,12 @@ test("list rejects --out", () => {
     assert.equal(call(["list", "--out", "/nonexistent/never"]).code, 2);
   });
 });
+
+test("list rejects a positional instead of printing the whole library", () => {
+  withFixture(({ invoke: call }) => {
+    const result = call(["list", "note:a"]);
+    assert.equal(result.code, 2, result.stdout);
+    assert.equal(result.stdout, "");
+    assert.match(result.stderr, /list takes no argument/);
+  });
+});

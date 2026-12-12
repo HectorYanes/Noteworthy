@@ -92,6 +92,9 @@ function parseArgs(argv) {
     parsed.target = argument;
   }
 
+  if (parsed.command === "list" && parsed.target !== undefined) {
+    throw new UsageError("list takes no argument; filter with --book, --tag or --status");
+  }
   if (["read", "search", "export"].includes(parsed.command) && parsed.target === undefined) {
     throw new UsageError(`${parsed.command} needs ${parsed.command === "search" ? "text" : "a note link or id"}`);
   }
