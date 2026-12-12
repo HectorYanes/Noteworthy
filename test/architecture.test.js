@@ -10,6 +10,7 @@ const PACKAGE = require(path.join(ROOT, "package.json"));
 
 const NODE_OR_ELECTRON =
   /require\(\s*["'](electron|node:[a-z/_-]+|fs|fs\/promises|path|os|crypto|util|events|stream|url|zlib)["']\s*\)/;
+const ELECTRON_ONLY = /require\(\s*["']electron["']\s*\)/;
 const RELATIVE_REQUIRE = /require\(\s*["'](\.[^"']*)["']\s*\)/g;
 
 function walk(dir) {
@@ -54,6 +55,9 @@ const MAIN_ONLY_FILES = new Set([
   "src/app/deep-link.js",
   "src/preferences/preferences.window.js",
 ]);
+// Command-line consumers live outside Electron: they need Node built-ins but
+// must never touch Electron.
+const NODE_ONLY_DIRS = ["src/cli/"];
 const RENDERER_ONLY_DIRS = [];
 const RENDERER_ONLY_FILES = new Set(["src/app/renderer.js"]);
 const MAIN_ONLY_SUFFIXES = [".repository.js", ".ipc.js", ".adapter.js"];
@@ -69,6 +73,9 @@ function roleOf(relativeFile) {
   }
   if (MAIN_ONLY_SUFFIXES.some((suffix) => relativeFile.endsWith(suffix))) {
     return "main";
+  }
+  if (NODE_ONLY_DIRS.some((dir) => relativeFile.startsWith(dir))) {
+    return "node";
   }
   if (RENDERER_ONLY_FILES.has(relativeFile)) {
     return "renderer";
@@ -103,6 +110,20 @@ test("renderer modules never require Electron or Node built-ins", () => {
   for (const file of sourceFiles.filter((entry) => roleOf(entry) === "renderer")) {
     assert.doesNotMatch(read(file), NODE_OR_ELECTRON, `${file} must stay renderer-safe`);
   }
+});
+
+test("node-only modules never require Electron", () => {
+  for (const file of sourceFiles.filter((entry) => roleOf(entry) === "node")) {
+    assert.doesNotMatch(read(file), ELECTRON_ONLY, `${file} must not require Electron`);
+  }
+});
+
+test("the cli entry point never requires Electron", () => {
+  assert.doesNotMatch(
+    fs.readFileSync(path.join(ROOT, "bin", "noteworthy.js"), "utf8"),
+    ELECTRON_ONLY,
+    "bin/noteworthy.js must not require Electron",
+  );
 });
 
 test("pure modules never require Electron or Node built-ins", () => {

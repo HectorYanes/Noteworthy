@@ -40,8 +40,8 @@ function newDocumentId(type) {
 }
 
 class DocumentStore {
-  constructor({ path: databasePath = ":memory:" } = {}) {
-    this.db = openDatabase(databasePath);
+  constructor({ path: databasePath = ":memory:", readOnly = false } = {}) {
+    this.db = openDatabase(databasePath, { readOnly });
     this.selectDocument = this.db.prepare(
       "SELECT id, type, body, rev, deleted FROM documents WHERE id = ?",
     );

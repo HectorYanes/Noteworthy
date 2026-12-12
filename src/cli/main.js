@@ -1,0 +1,235 @@
+const os = require("node:os");
+
+const { NotesReader } = require("../notes/notes.reader");
+const { parseNoteUri } = require("../shared/note-link");
+const { openStore, resolveDatabasePath } = require("./database");
+const { exportNote } = require("./export");
+
+const VERSION = require("../../package.json").version;
+
+const USAGE = `Usage: noteworthy <command> [options]
+
+Read Noteworthy notes without opening the app. The database is opened
+read-only and is never modified.
+
+Commands:
+  read <link|id> [--json]
+      Print a note body as markdown; --json prints the full record.
+  list [--book <id|name>] [--tag <id|name>] [--status <status>] [--json]
+      Print one line per note; --json prints the compact records.
+      <status> is one of none, active, onHold, completed, dropped.
+  search <text> [--json]
+      Match title and body, ignoring case; --json prints the compact records.
+  export <link|id> --out <dir>
+      Write <title>.md plus res/ with the images.
+
+Flags belong to a command: --json to read, list and search; --book, --tag
+and --status to list; --out to export. A flag outside its command is a
+usage error. Every command also accepts --help and -h. --version prints
+the version.
+
+A note is addressed as noteworthy://note/<id> or note:<uuid>.
+Exit codes: 0 success, 1 runtime failure, 2 usage error.
+`;
+
+/**
+ * The flags each command accepts, exactly as `S2` declares them. `--help` and
+ * `-h` are accepted everywhere and are handled before this table is read.
+ */
+const COMMAND_FLAGS = {
+  read: ["--json"],
+  list: ["--json", "--book", "--tag", "--status"],
+  search: ["--json"],
+  export: ["--out"],
+};
+
+class UsageError extends Error {}
+
+function parseArgs(argv) {
+  const args = Array.isArray(argv) ? argv.slice() : [];
+  if (args.length === 0) {
+    throw new UsageError("Usage: noteworthy <command> [options]");
+  }
+
+  const first = args.shift();
+  if (first === "--help" || first === "-h" || first === "help") {
+    return { command: "help" };
+  }
+  if (first === "--version" || first === "-v" || first === "version") {
+    return { command: "version" };
+  }
+  if (!["read", "list", "search", "export"].includes(first)) {
+    throw new UsageError(`Unknown command: ${first}. Run "noteworthy --help".`);
+  }
+
+  /** @type {{ command: string, target?: string, json: boolean, out?: string, book?: string, tag?: string, status?: string }} */
+  const parsed = { command: first, json: false };
+  const allowed = COMMAND_FLAGS[first];
+
+  while (args.length > 0) {
+    const argument = args.shift();
+    if (argument === "--help" || argument === "-h") {
+      return { command: "help" };
+    }
+    if (argument.startsWith("-")) {
+      if (!allowed.includes(argument)) {
+        throw new UsageError(`${argument} is not an option for ${first}. Run "noteworthy --help".`);
+      }
+      if (argument === "--json") {
+        parsed.json = true;
+        continue;
+      }
+      const value = args.shift();
+      if (value === undefined || value.startsWith("--")) {
+        throw new UsageError(`${argument} needs a value`);
+      }
+      parsed[argument.slice(2)] = value;
+      continue;
+    }
+    if (parsed.target !== undefined) {
+      throw new UsageError(`Unexpected argument: ${argument}`);
+    }
+    parsed.target = argument;
+  }
+
+  if (parsed.command === "list" && parsed.target !== undefined) {
+    throw new UsageError("list takes no argument; filter with --book, --tag or --status");
+  }
+  if (["read", "search", "export"].includes(parsed.command) && parsed.target === undefined) {
+    throw new UsageError(`${parsed.command} needs ${parsed.command === "search" ? "text" : "a note link or id"}`);
+  }
+  if (parsed.command === "export" && parsed.out === undefined) {
+    throw new UsageError("export needs --out <dir>");
+  }
+
+  return parsed;
+}
+
+/** A note id from a link or a bare id; anything else is refused. */
+function resolveTarget(value) {
+  const fromLink = parseNoteUri(value);
+  if (fromLink) {
+    return fromLink;
+  }
+  if (typeof value === "string" && value.startsWith("note:")) {
+    return value;
+  }
+  throw new Error(`Not a note link: ${value}`);
+}
+
+function compact(note) {
+  return {
+    _id: note._id,
+    title: note.title ?? "",
+    bookId: note.bookId ?? "",
+    updatedAt: note.updatedAt ?? 0,
+  };
+}
+
+function full(note) {
+  return {
+    _id: note._id,
+    title: note.title ?? "",
+    bookId: note.bookId ?? "",
+    status: note.status ?? "",
+    tags: note.tags ?? [],
+    pinned: Boolean(note.pinned),
+    createdAt: note.createdAt ?? 0,
+    updatedAt: note.updatedAt ?? 0,
+    rev: note._rev ?? "",
+    body: note.body ?? "",
+  };
+}
+
+function line(note) {
+  return `${note._id}\t${new Date(note.updatedAt ?? 0).toISOString()}\t${note.title || "Untitled"}\n`;
+}
+
+function writeJson(io, value) {
+  io.stdout.write(`${JSON.stringify(value, null, 2)}\n`);
+}
+
+function run(argv, options = {}) {
+  const io = options.io ?? process;
+  const env = options.env ?? process.env;
+  const platform = options.platform ?? process.platform;
+  const home = options.home ?? os.homedir();
+
+  let store;
+
+  try {
+    const parsed = parseArgs(argv);
+
+    if (parsed.command === "help") {
+      io.stdout.write(USAGE);
+      return 0;
+    }
+    if (parsed.command === "version") {
+      io.stdout.write(`${VERSION}\n`);
+      return 0;
+    }
+
+    // Resolve the target before touching the database, so a bad link fails
+    // for the right reason even when no database exists.
+    const needsTarget = parsed.command === "read" || parsed.command === "export";
+    const target = needsTarget ? resolveTarget(parsed.target) : undefined;
+
+    store = openStore({ path: resolveDatabasePath({ platform, env, home }) });
+    const reader = new NotesReader({ store });
+
+    if (parsed.command === "read") {
+      const note = reader.get(target);
+      if (!note) {
+        throw new Error(`No note ${target}`);
+      }
+      io.stdout.write(parsed.json ? `${JSON.stringify(full(note), null, 2)}\n` : `${note.body ?? ""}\n`);
+      return 0;
+    }
+
+    if (parsed.command === "list") {
+      const bookId = parsed.book === undefined ? undefined : reader.bookId(parsed.book);
+      if (parsed.book !== undefined && !bookId) {
+        throw new UsageError(`No notebook named ${parsed.book}`);
+      }
+      const tagId = parsed.tag === undefined ? undefined : reader.tagId(parsed.tag);
+      if (parsed.tag !== undefined && !tagId) {
+        throw new UsageError(`No tag named ${parsed.tag}`);
+      }
+      const notes = reader.list({ bookId, tagId, status: parsed.status });
+      if (parsed.json) {
+        writeJson(io, notes.map(compact));
+      } else {
+        io.stdout.write(notes.map(line).join(""));
+      }
+      return 0;
+    }
+
+    if (parsed.command === "search") {
+      const notes = reader.search(parsed.target);
+      if (parsed.json) {
+        writeJson(io, notes.map(compact));
+      } else {
+        io.stdout.write(notes.map(line).join(""));
+      }
+      return 0;
+    }
+
+    const note = reader.get(target);
+    if (!note) {
+      throw new Error(`No note ${target}`);
+    }
+    const written = exportNote({ note, out: parsed.out, store });
+    io.stdout.write(`${written.path}\n`);
+    return 0;
+  } catch (error) {
+    const code = error instanceof UsageError ? 2 : 1;
+    io.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
+    return code;
+  } finally {
+    try {
+      store?.db.close();
+    } catch {}
+  }
+}
+
+module.exports = { USAGE, UsageError, parseArgs, resolveTarget, run };
