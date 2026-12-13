@@ -16,6 +16,11 @@ Noteworthy is an original Electron notebook reconstructed from the installed Ink
 - `npm test` runs the full `node --test` suite.
 - `npm run typecheck` runs `tsc --noEmit`; with `checkJs: false`, only files marked `// @ts-check` are checked.
 - `npm start` launches the app.
+- `node bin/noteworthy.js <command>` reads notes without Electron: `read <link|id> [--json]`, `list [--book|--tag|--status] [--json]`, `search <text> [--json]`, `export <link|id> --out <dir>`. It opens `documents.db` read-only and never writes to it.
+
+## Agent skill
+
+`skills/noteworthy-notes/SKILL.md` teaches an agent when to use the read-only CLI and how to resolve the database on each platform. Keep it in sync with `src/cli/` when commands or flags change.
 
 ## Keyboard shortcuts (mandatory)
 
