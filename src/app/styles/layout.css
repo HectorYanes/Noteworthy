@@ -4,6 +4,7 @@
     var(--sidebar-width, 248px)
     var(--note-list-width, 320px)
     minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
   height: 100vh;
 }
 
