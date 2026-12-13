@@ -27,6 +27,7 @@
     <link rel="stylesheet" href="./styles/palette.css" />
     <link rel="stylesheet" href="./styles/preferences.css" />
     <link rel="stylesheet" href="./styles/motion.css" />
+    <link rel="stylesheet" href="./styles/scrollbars.css" />
   </head>
   <body>
     <div id="noteworthy" class="app">
@@ -53,44 +54,47 @@
         </header>
         <div id="app-menu" class="app-menu" role="menu" aria-label="Application menu" hidden></div>
 
-        <nav class="sidebar-nav" aria-label="Library">
-          <section class="sidebar-section">
-            <button id="all-notes" type="button" class="sidebar-item">
-              <span class="sidebar-label">All Notes</span>
-              <span id="all-notes-count" class="sidebar-count">0</span>
-            </button>
-            <button id="trash" type="button" class="sidebar-item">
-              <span class="sidebar-label">Trash</span>
-            </button>
-            <button id="templates" type="button" class="sidebar-item">
-              <span class="sidebar-label">Templates</span>
-            </button>
-          </section>
+        <div class="scroll-host" data-scrollbar>
+          <nav class="sidebar-nav" aria-label="Library" data-scroll-scroller>
+            <section class="sidebar-section">
+              <button id="all-notes" type="button" class="sidebar-item">
+                <span class="sidebar-label">All Notes</span>
+                <span id="all-notes-count" class="sidebar-count">0</span>
+              </button>
+              <button id="trash" type="button" class="sidebar-item">
+                <span class="sidebar-label">Trash</span>
+              </button>
+              <button id="templates" type="button" class="sidebar-item">
+                <span class="sidebar-label">Templates</span>
+              </button>
+            </section>
 
-          <section class="sidebar-section">
-            <div class="sidebar-heading-row">
-              <h2 class="sidebar-heading">Notebooks</h2>
-              <button
-                id="new-notebook"
-                type="button"
-                class="icon-button notebook-add"
-                title="New notebook"
-                aria-label="New notebook"
-              >+</button>
-            </div>
-            <div id="notebooks" class="sidebar-list"></div>
-          </section>
+            <section class="sidebar-section">
+              <div class="sidebar-heading-row">
+                <h2 class="sidebar-heading">Notebooks</h2>
+                <button
+                  id="new-notebook"
+                  type="button"
+                  class="icon-button notebook-add"
+                  title="New notebook"
+                  aria-label="New notebook"
+                >+</button>
+              </div>
+              <div id="notebooks" class="sidebar-list"></div>
+            </section>
 
-          <section class="sidebar-section">
-            <h2 class="sidebar-heading">Status</h2>
-            <div id="status-list" class="sidebar-list"></div>
-          </section>
+            <section class="sidebar-section">
+              <h2 class="sidebar-heading">Status</h2>
+              <div id="status-list" class="sidebar-list"></div>
+            </section>
 
-          <section class="sidebar-section">
-            <h2 class="sidebar-heading">Tags</h2>
-            <div id="tag-list" class="sidebar-list"></div>
-          </section>
-        </nav>
+            <section class="sidebar-section">
+              <h2 class="sidebar-heading">Tags</h2>
+              <div id="tag-list" class="sidebar-list"></div>
+            </section>
+          </nav>
+          <div class="scrollbar" aria-hidden="true"><div class="scrollbar-thumb"></div></div>
+        </div>
         <div
           id="sidebar-resizer"
           class="panel-resizer"
@@ -116,7 +120,10 @@
           </div>
           <input id="note-search" type="search" placeholder="Search" aria-label="Search notes" />
         </header>
-        <ul id="notes"></ul>
+        <div class="scroll-host" data-scrollbar>
+          <ul id="notes" data-scroll-scroller></ul>
+          <div class="scrollbar" aria-hidden="true"><div class="scrollbar-thumb"></div></div>
+        </div>
         <p id="list-status" class="sr-only" role="status"></p>
         <div
           id="note-list-resizer"
@@ -194,14 +201,21 @@
             </select>
           </div>
           <div id="split-view" class="split" data-mode="split">
-            <textarea
-            id="note-body"
-            class="note-body"
-            spellcheck="false"
-            placeholder="Write in Markdown..."
-            aria-label="Note body"
-          ></textarea>
-            <div id="preview" class="preview"></div>
+            <div class="scroll-host body-host" data-scrollbar>
+              <textarea
+                id="note-body"
+                class="note-body"
+                data-scroll-scroller
+                spellcheck="false"
+                placeholder="Write in Markdown..."
+                aria-label="Note body"
+              ></textarea>
+              <div class="scrollbar" aria-hidden="true"><div class="scrollbar-thumb"></div></div>
+            </div>
+            <div class="scroll-host preview-host" data-scrollbar>
+              <div id="preview" class="preview" data-scroll-scroller></div>
+              <div class="scrollbar" aria-hidden="true"><div class="scrollbar-thumb"></div></div>
+            </div>
           </div>
           <p id="status-line" class="status" role="status"></p>
         </section>
@@ -300,6 +314,7 @@
     <script src="../shared/note-view.js"></script>
     <script src="../shared/tag-colors.js"></script>
     <script src="../editor/editor-mode.js"></script>
+    <script src="../scroll/scrollbar.model.js"></script>
     <script src="../shortcuts/shortcuts.js"></script>
     <script src="../menu/menu.model.js"></script>
     <script src="../palette/palette.model.js"></script>
@@ -324,6 +339,7 @@
     <script src="../menu/menu.view.js"></script>
     <script src="../palette/palette.view.js"></script>
     <script src="../transfer/transfer.view.js"></script>
+    <script src="../scroll/scrollbar.view.js"></script>
     <script src="./renderer.js"></script>
   </body>
 </html>
