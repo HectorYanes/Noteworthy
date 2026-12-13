@@ -1,0 +1,64 @@
+/* Overlay scrollbars for the notebook panel and the note list. The host wraps a
+   scroller and keeps the rail as a sibling, because the note list is re-rendered
+   wholesale on every list update. */
+
+.scroll-host {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.scroll-host > [data-scroll-scroller] {
+  flex: 1;
+  min-height: 0;
+}
+
+.scrollbar {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  right: 2px;
+  width: 10px;
+  opacity: 0;
+  transition: opacity 160ms ease;
+  pointer-events: none;
+}
+
+.scrollbar-thumb {
+  position: absolute;
+  right: 2px;
+  width: 6px;
+  border-radius: 999px;
+  background: var(--muted);
+  opacity: 0.65;
+  pointer-events: none;
+}
+
+.scroll-host.is-scrolling > .scrollbar {
+  opacity: 1;
+}
+
+.scroll-host.is-scrolling > .scrollbar > .scrollbar-thumb {
+  pointer-events: auto;
+}
+
+.scroll-host.is-dragging .scrollbar-thumb {
+  opacity: 1;
+}
+
+html.is-scrollbar-dragging {
+  user-select: none;
+}
+
+/* The native scrollbar is hidden only after the view has bound and measured the
+   scroller, so a missing or failing script leaves the native bar in place. */
+[data-scrollbar-ready] > [data-scroll-scroller] {
+  scrollbar-width: none;
+}
+
+[data-scrollbar-ready] > [data-scroll-scroller]::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}

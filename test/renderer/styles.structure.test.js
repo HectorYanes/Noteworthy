@@ -44,7 +44,7 @@ test("every stylesheet link in both documents resolves inside src/app/styles", (
   }
 });
 
-test("each document links the thirteen stylesheets in the documented order", () => {
+test("each document links the fourteen stylesheets in the documented order", () => {
   for (const document of DOCUMENTS) {
     const links = stylesheetLinks(fs.readFileSync(document.file, "utf8"));
     assert.deepEqual(links, expectedHrefs(document.file), `${document.name} stylesheet order`);

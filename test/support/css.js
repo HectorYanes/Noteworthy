@@ -17,6 +17,7 @@ const STYLE_FILES = [
   "src/app/styles/palette.css",
   "src/app/styles/preferences.css",
   "src/app/styles/motion.css",
+  "src/app/styles/scrollbars.css",
 ];
 
 const ROOT = path.join(__dirname, "..", "..");

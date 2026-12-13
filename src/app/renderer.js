@@ -890,6 +890,7 @@ async function init() {
   await refreshLibrary();
   views.library.render();
   views.notes.render();
+  window.noteworthyScrollbarView?.installAll();
 }
 
 applyTheme(currentThemeMode(), { persist: false });
