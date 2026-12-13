@@ -201,14 +201,21 @@
             </select>
           </div>
           <div id="split-view" class="split" data-mode="split">
-            <textarea
-            id="note-body"
-            class="note-body"
-            spellcheck="false"
-            placeholder="Write in Markdown..."
-            aria-label="Note body"
-          ></textarea>
-            <div id="preview" class="preview"></div>
+            <div class="scroll-host body-host" data-scrollbar>
+              <textarea
+                id="note-body"
+                class="note-body"
+                data-scroll-scroller
+                spellcheck="false"
+                placeholder="Write in Markdown..."
+                aria-label="Note body"
+              ></textarea>
+              <div class="scrollbar" aria-hidden="true"><div class="scrollbar-thumb"></div></div>
+            </div>
+            <div class="scroll-host preview-host" data-scrollbar>
+              <div id="preview" class="preview" data-scroll-scroller></div>
+              <div class="scrollbar" aria-hidden="true"><div class="scrollbar-thumb"></div></div>
+            </div>
           </div>
           <p id="status-line" class="status" role="status"></p>
         </section>

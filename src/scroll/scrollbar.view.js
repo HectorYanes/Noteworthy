@@ -157,6 +157,16 @@
 
     global.addEventListener("resize", recompute);
 
+    // Content can change without a scroll: #notes and #preview are re-rendered
+    // wholesale, and the textarea's value has no DOM mutation at all. Both make
+    // the measured thumb geometry stale, so recompute on each kind of change.
+    scroller.addEventListener("input", recompute);
+
+    if (typeof global.MutationObserver === "function") {
+      const mutationObserver = new global.MutationObserver(recompute);
+      mutationObserver.observe(scroller, { childList: true, subtree: true });
+    }
+
     // Measure before publishing readiness: if this throws, the native scrollbar
     // must stay visible instead of being hidden with no overlay to replace it.
     recompute();

@@ -1,6 +1,6 @@
-/* Overlay scrollbars for the notebook panel and the note list. The host wraps a
-   scroller and keeps the rail as a sibling, because the note list is re-rendered
-   wholesale on every list update. */
+/* Overlay scrollbars for the notebook panel, the note list and both editor
+   panes. The host wraps a scroller and keeps the rail as a sibling, because the
+   note list and the preview are re-rendered wholesale on every update. */
 
 .scroll-host {
   position: relative;
@@ -8,6 +8,23 @@
   flex-direction: column;
   flex: 1;
   min-height: 0;
+  min-width: 0;
+}
+
+/* A single-column mode still declares one grid track, so hiding only the inner
+   scroller would leave its empty host as a second item and add a phantom row.
+   Hide the whole host instead. */
+.split[data-mode="edit"] > .preview-host,
+.split[data-mode="view"] > .body-host {
+  display: none;
+}
+
+/* The reading-width preference narrows the scroller, so the host follows it and
+   the rail stays beside the text instead of floating past it. Centering the host
+   keeps the text where margin-inline: auto placed it before the host existed. */
+[data-limit-width="on"] .split > .scroll-host {
+  max-width: var(--reading-width);
+  margin-inline: auto;
 }
 
 .scroll-host > [data-scroll-scroller] {
@@ -53,12 +70,12 @@ html.is-scrollbar-dragging {
 }
 
 /* The native scrollbar is hidden only after the view has bound and measured the
-   scroller, so a missing or failing script leaves the native bar in place. */
-[data-scrollbar-ready] > [data-scroll-scroller] {
-  scrollbar-width: none;
-}
-
+   scroller, so a missing or failing script leaves the native bar in place. Only
+   the vertical bar is replaced: with line wrapping off the textarea scrolls
+   horizontally and must keep its visible horizontal bar, so the height of the
+   horizontal bar is never touched. Chromium only applies the scrollbar
+   pseudo-elements once a ::-webkit-scrollbar rule exists, which is why the width
+   is zeroed on the base pseudo-element instead of an orientation one. */
 [data-scrollbar-ready] > [data-scroll-scroller]::-webkit-scrollbar {
   width: 0;
-  height: 0;
 }
