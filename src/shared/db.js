@@ -30,7 +30,12 @@ CREATE INDEX IF NOT EXISTS note_revisions_by_note
   ON note_revisions (note_id, created_at);
 `;
 
-function openDatabase(databasePath = ":memory:") {
+function openDatabase(databasePath = ":memory:", { readOnly = false } = {}) {
+  // A read-only consumer must not create the directory, run the schema, or
+  // write the file. It only gets the connection.
+  if (readOnly) {
+    return new DatabaseSync(databasePath, { readOnly: true });
+  }
   if (databasePath !== ":memory:") {
     fs.mkdirSync(path.dirname(databasePath), { recursive: true });
   }

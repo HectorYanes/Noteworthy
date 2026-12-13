@@ -15,5 +15,8 @@
   },
   "dependencies": {
     "liquidjs": "^10.31.0"
+  },
+  "bin": {
+    "noteworthy": "bin/noteworthy.js"
   }
 }
