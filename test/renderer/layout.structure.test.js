@@ -14,6 +14,16 @@ function element(id) {
   return match[0];
 }
 
+// Only a rule whose selector starts its line counts, so a layout override such
+// as `html[data-layout="distraction-free"] .note-list` cannot stand in for the
+// base panel rule.
+function ruleBlock(selector) {
+  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const block = CSS.match(new RegExp(`^${escaped}\\s*\\{([\\s\\S]*?)\\}`, "m"));
+  assert.ok(block, `${selector} has a rule block`);
+  return block[1];
+}
+
 test("the layout model boots before the stylesheet and the first paint", () => {
   const model = HTML.indexOf("../layout/layout.model.js");
   const boot = HTML.indexOf("../layout/layout.boot.js");
@@ -48,6 +58,26 @@ test("the app grid reads the panel width variables", () => {
   assert.ok(block, ".app exists");
   assert.match(block[1], /var\(--sidebar-width/, "sidebar width variable drives the grid");
   assert.match(block[1], /var\(--note-list-width/, "note list width variable drives the grid");
+});
+
+test("the app grid bounds its single row to the viewport", () => {
+  assert.match(
+    ruleBlock(".app"),
+    /grid-template-rows:\s*minmax\(\s*0\s*,\s*1fr\s*\)/,
+    "the implicit row cannot grow past the window height",
+  );
+});
+
+test("both flex panels can shrink below their content", () => {
+  for (const selector of [".sidebar", ".note-list"]) {
+    assert.match(ruleBlock(selector), /min-height:\s*0\b/, `${selector} may shrink below its content`);
+  }
+});
+
+test("#notes takes the remaining height in the note list", () => {
+  const block = ruleBlock("#notes");
+  assert.match(block, /flex:\s*1\b/, "#notes grows into the space the header leaves");
+  assert.match(block, /min-height:\s*0\b/, "#notes may shrink below its content and scroll");
 });
 
 test("the three layouts replace the old distraction class", () => {
