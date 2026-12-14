@@ -105,8 +105,19 @@
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.28);
 }
 
-.menu-entry:hover > .menu-submenu,
-.menu-entry:focus-within > .menu-submenu {
+/* The 4px offset above leaves a strip that belongs to neither the group nor the
+   submenu, so the pointer would leave the menu on its way across. This bridge
+   spans the strip and 1px of the group, only while the submenu is open. */
+.menu-submenu::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -5px;
+  width: 5px;
+}
+
+.menu-entry[data-open] > .menu-submenu {
   display: flex;
 }
 

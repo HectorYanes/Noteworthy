@@ -5,7 +5,26 @@
     const { elements, store, api, actions, reportError, isMac } = context;
     const { element, svg } = global.noteworthyDom;
     const appMenu = global.noteworthyAppMenu;
+    const submenuApi = global.noteworthyMenuSubmenu;
     const menuState = { plugins: [] };
+
+    const submenus = submenuApi.createSubmenuController({
+      apply(entry, isOpen) {
+        entry.toggleAttribute("data-open", isOpen);
+      },
+      parentOf(entry) {
+        return entry.parentElement ? entry.parentElement.closest(".menu-entry") : null;
+      },
+      ownsSubmenu(entry) {
+        return entry.querySelector(".menu-submenu") !== null;
+      },
+      schedule(callback, ms) {
+        return global.setTimeout(callback, ms);
+      },
+      cancel(id) {
+        global.clearTimeout(id);
+      },
+    });
 
     function buildMenuModel() {
       const state = store.get();
@@ -41,6 +60,7 @@
       }
 
       const wrapper = element("div", { className: "menu-entry" });
+      wireSubmenu(wrapper);
       const button = element("button", {
         className: "menu-item",
         type: "button",
@@ -91,7 +111,32 @@
       return wrapper;
     }
 
+    // Every entry is wired, not only the top-level ones: the model nests
+    // submenus, so a row inside a submenu owns a submenu too. A leaf row is
+    // wired as well, because entering it has to close the deeper level the way
+    // CSS hover did; `data-open` on a wrapper with no submenu changes nothing.
+    function wireSubmenu(wrapper) {
+      wrapper.addEventListener("pointerenter", () => submenus.openNow(wrapper));
+      wrapper.addEventListener("pointerleave", () => submenus.closeSoon(wrapper));
+      wrapper.addEventListener("focusin", (event) => {
+        // `focusin` bubbles: when focus lands on a row inside this entry's
+        // submenu, only the deepest owner may open, or this ancestor would
+        // truncate the chain that deeper row just opened.
+        const owner = event.target.closest?.(".menu-entry");
+        if (owner && owner !== wrapper) {
+          return;
+        }
+        submenus.openNow(wrapper);
+      });
+      wrapper.addEventListener("focusout", (event) => {
+        if (!wrapper.contains(event.relatedTarget)) {
+          submenus.closeSoon(wrapper);
+        }
+      });
+    }
+
     function renderMenu() {
+      submenus.reset();
       elements.appMenu.replaceChildren(
         ...buildMenuModel().map((group) =>
           renderMenuEntry({
@@ -115,8 +160,27 @@
     }
 
     function close() {
+      submenus.reset();
       elements.appMenu.hidden = true;
       elements.menuButton.setAttribute("aria-expanded", "false");
+    }
+
+    // Escape dismisses the open submenu before it dismisses the menu, and keeps
+    // keyboard focus on the group whose submenu just closed. The focus moves
+    // first: focusing after the dismiss would fire `focusin` and reopen it.
+    function closeSubmenu() {
+      const entry = submenus.current();
+      if (!entry) {
+        return false;
+      }
+      if (entry.contains(document.activeElement)) {
+        const button = entry.querySelector(".menu-item");
+        if (button) {
+          button.focus();
+        }
+      }
+      submenus.dismiss();
+      return true;
     }
 
     function toggle() {
@@ -185,10 +249,14 @@
       close();
     });
     document.addEventListener("keydown", (event) => {
-      if (event.key === "Escape" && !elements.appMenu.hidden) {
-        close();
-        elements.menuButton.focus();
+      if (event.key !== "Escape" || elements.appMenu.hidden) {
+        return;
       }
+      if (closeSubmenu()) {
+        return;
+      }
+      close();
+      elements.menuButton.focus();
     });
 
     return {
