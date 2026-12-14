@@ -33,14 +33,44 @@ Exit codes: 0 success, 1 runtime failure, 2 usage error.
 `;
 
 /**
- * The flags each command accepts, exactly as `S2` declares them. `--help` and
- * `-h` are accepted everywhere and are handled before this table is read.
+ * One entry per command, and the single source of the known-command set:
+ * adding a command, a flag, or an argument rule starts here.
+ *
+ * - `flags` maps every accepted flag to `false` when it stands alone (`--json`)
+ *   or `true` when it consumes the next argument (`--book`, `--tag`,
+ *   `--status`, `--out`). The parser reads the arity from this value.
+ * - `target` is `"note"` (one note link or id, resolved before the database
+ *   opens), `"text"` (one free string) or `"none"` (no positional argument).
+ * - `targetLabel` completes "<command> needs …" and words the rejection when a
+ *   command accepts no positional argument.
+ * - `requires` lists flags the command cannot run without, each with the exact
+ *   usage message to raise.
+ *
+ * `--help` and `-h` are accepted everywhere and are handled before this table
+ * is read.
  */
-const COMMAND_FLAGS = {
-  read: ["--json"],
-  list: ["--json", "--book", "--tag", "--status"],
-  search: ["--json"],
-  export: ["--out"],
+const COMMANDS = {
+  read: {
+    flags: { "--json": false },
+    target: "note",
+    targetLabel: "a note link or id",
+  },
+  list: {
+    flags: { "--json": false, "--book": true, "--tag": true, "--status": true },
+    target: "none",
+    targetLabel: "list takes no argument; filter with --book, --tag or --status",
+  },
+  search: {
+    flags: { "--json": false },
+    target: "text",
+    targetLabel: "text",
+  },
+  export: {
+    flags: { "--out": true },
+    target: "note",
+    targetLabel: "a note link or id",
+    requires: [{ flag: "--out", message: "export needs --out <dir>" }],
+  },
 };
 
 class UsageError extends Error {}
@@ -58,13 +88,13 @@ function parseArgs(argv) {
   if (first === "--version" || first === "-v" || first === "version") {
     return { command: "version" };
   }
-  if (!["read", "list", "search", "export"].includes(first)) {
+  if (!Object.hasOwn(COMMANDS, first)) {
     throw new UsageError(`Unknown command: ${first}. Run "noteworthy --help".`);
   }
 
-  /** @type {{ command: string, target?: string, json: boolean, out?: string, book?: string, tag?: string, status?: string }} */
+  const spec = COMMANDS[first];
+  /** @type {Record<string, string | boolean | undefined>} */
   const parsed = { command: first, json: false };
-  const allowed = COMMAND_FLAGS[first];
 
   while (args.length > 0) {
     const argument = args.shift();
@@ -72,11 +102,11 @@ function parseArgs(argv) {
       return { command: "help" };
     }
     if (argument.startsWith("-")) {
-      if (!allowed.includes(argument)) {
+      if (!Object.hasOwn(spec.flags, argument)) {
         throw new UsageError(`${argument} is not an option for ${first}. Run "noteworthy --help".`);
       }
-      if (argument === "--json") {
-        parsed.json = true;
+      if (spec.flags[argument] === false) {
+        parsed[argument.slice(2)] = true;
         continue;
       }
       const value = args.shift();
@@ -92,14 +122,16 @@ function parseArgs(argv) {
     parsed.target = argument;
   }
 
-  if (parsed.command === "list" && parsed.target !== undefined) {
-    throw new UsageError("list takes no argument; filter with --book, --tag or --status");
+  if (spec.target === "none" && parsed.target !== undefined) {
+    throw new UsageError(spec.targetLabel);
   }
-  if (["read", "search", "export"].includes(parsed.command) && parsed.target === undefined) {
-    throw new UsageError(`${parsed.command} needs ${parsed.command === "search" ? "text" : "a note link or id"}`);
+  if (spec.target !== "none" && parsed.target === undefined) {
+    throw new UsageError(`${first} needs ${spec.targetLabel}`);
   }
-  if (parsed.command === "export" && parsed.out === undefined) {
-    throw new UsageError("export needs --out <dir>");
+  for (const requirement of spec.requires ?? []) {
+    if (parsed[requirement.flag.slice(2)] === undefined) {
+      throw new UsageError(requirement.message);
+    }
   }
 
   return parsed;
@@ -171,7 +203,7 @@ function run(argv, options = {}) {
 
     // Resolve the target before touching the database, so a bad link fails
     // for the right reason even when no database exists.
-    const needsTarget = parsed.command === "read" || parsed.command === "export";
+    const needsTarget = COMMANDS[parsed.command].target === "note";
     const target = needsTarget ? resolveTarget(parsed.target) : undefined;
 
     store = openStore({ path: resolveDatabasePath({ platform, env, home }) });

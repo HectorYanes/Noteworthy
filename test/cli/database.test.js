@@ -4,7 +4,7 @@ const os = require("node:os");
 const path = require("node:path");
 const test = require("node:test");
 
-const { resolveDatabasePath, openNotesDatabase } = require("../../src/cli/database");
+const { resolveDatabasePath, openStore } = require("../../src/cli/database");
 const { openDatabase } = require("../../src/shared/db");
 
 test("the environment variable wins over every platform default", () => {
@@ -51,7 +51,7 @@ test("a missing database fails clearly and creates nothing", () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "noteworthy-cli-missing-"));
   const file = path.join(dir, "nested", "documents.db");
   try {
-    assert.throws(() => openNotesDatabase({ path: file }), /No Noteworthy database at .*documents\.db/);
+    assert.throws(() => openStore({ path: file }), /No Noteworthy database at .*documents\.db/);
     assert.equal(fs.existsSync(path.join(dir, "nested")), false, "no directory is created");
     assert.equal(fs.existsSync(file), false, "no database is created");
   } finally {
@@ -64,13 +64,13 @@ test("a read-only connection never writes through the schema", () => {
   const fixture = createFixture({ seed: false });
   try {
     const before = fs.readFileSync(fixture.file);
-    const db = openNotesDatabase({ path: fixture.file });
+    const store = openStore({ path: fixture.file });
     assert.throws(
-      () => db.exec("CREATE TABLE should_not_exist (id TEXT)"),
+      () => store.db.exec("CREATE TABLE should_not_exist (id TEXT)"),
       /read-?only|attempt to write/i,
       "a write through the connection is refused",
     );
-    db.close();
+    store.close();
     const after = fs.readFileSync(fixture.file);
     assert.deepEqual(after, before, "opening the database leaves the bytes untouched");
   } finally {

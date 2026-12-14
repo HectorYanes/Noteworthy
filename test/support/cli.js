@@ -2,6 +2,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 
+const { run } = require("../../src/cli/main");
 const { DocumentStore } = require("../../src/shared/document-store");
 
 const NOTE_IMAGE = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==";
@@ -46,7 +47,7 @@ function createFixture({ seed = true } = {}) {
       title: "Gamma",
       body: "nothing here",
       bookId: "book:work",
-      status: "done",
+      status: "completed",
       tags: [],
       pinned: true,
       createdAt: 1_000,
@@ -89,4 +90,33 @@ function capture() {
   };
 }
 
-module.exports = { createFixture, capture, NOTE_IMAGE };
+/**
+ * Run the CLI in process with captured output. `options` is forwarded to
+ * `run`, so a caller can inject `env`, `home` or `platform`.
+ */
+function invoke(argv, options = {}) {
+  const out = capture();
+  const code = run(argv, { io: out.io, ...options });
+  return { code, stdout: out.stdout(), stderr: out.stderr() };
+}
+
+/**
+ * Run `assertions` against a fresh fixture. The callback receives the fixture
+ * and an `invoke` already pointed at that fixture's database.
+ */
+function withFixture(assertions) {
+  const fixture = createFixture();
+  const env = { NOTEWORTHY_DB: fixture.file };
+  try {
+    assertions({ fixture, invoke: (argv, options) => invoke(argv, { env, ...options }) });
+  } finally {
+    fixture.cleanup();
+  }
+}
+
+/** Run the CLI against an existing fixture's database. */
+function exportTo(fixture, argv) {
+  return invoke(argv, { env: { NOTEWORTHY_DB: fixture.file } });
+}
+
+module.exports = { createFixture, exportTo, invoke, withFixture, NOTE_IMAGE };

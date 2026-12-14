@@ -4,17 +4,7 @@ const os = require("node:os");
 const path = require("node:path");
 const test = require("node:test");
 
-const { run } = require("../../src/cli/main");
-const { createFixture, capture, NOTE_IMAGE } = require("../support/cli");
-
-function exportTo(fixture, argv) {
-  const out = capture();
-  const code = run([...argv], {
-    io: out.io,
-    env: { NOTEWORTHY_DB: fixture.file },
-  });
-  return { code, stdout: out.stdout(), stderr: out.stderr() };
-}
+const { createFixture, exportTo, NOTE_IMAGE } = require("../support/cli");
 
 test("export writes the markdown and decodes the images beside it", () => {
   const fixture = createFixture();

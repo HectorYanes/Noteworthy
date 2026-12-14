@@ -15,11 +15,6 @@ class NotesReader {
     return note && typeof note._id === "string" && note._id.startsWith("note:") ? note : undefined;
   }
 
-  /** Any document by id. The exporter needs this for images. */
-  document(id) {
-    return this.store.get(id);
-  }
-
   all() {
     return this.store.all("note");
   }

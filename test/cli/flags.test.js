@@ -1,24 +1,7 @@
 const assert = require("node:assert/strict");
 const test = require("node:test");
 
-const { run } = require("../../src/cli/main");
-const { createFixture, capture } = require("../support/cli");
-
-function invoke(argv, options = {}) {
-  const out = capture();
-  const code = run(argv, { io: out.io, ...options });
-  return { code, stdout: out.stdout(), stderr: out.stderr() };
-}
-
-function withFixture(assertions) {
-  const fixture = createFixture();
-  const env = { NOTEWORTHY_DB: fixture.file };
-  try {
-    assertions({ invoke: (argv, options) => invoke(argv, { env, ...options }) });
-  } finally {
-    fixture.cleanup();
-  }
-}
+const { withFixture } = require("../support/cli");
 
 test("read rejects a list-only flag", () => {
   withFixture(({ invoke: call }) => {

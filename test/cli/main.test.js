@@ -1,26 +1,9 @@
 const assert = require("node:assert/strict");
 const test = require("node:test");
 
-const { run } = require("../../src/cli/main");
-const { createFixture, capture } = require("../support/cli");
+const { invoke, withFixture } = require("../support/cli");
 
 const LINK = "noteworthy://note/note:a";
-
-function invoke(argv, options = {}) {
-  const out = capture();
-  const code = run(argv, { io: out.io, ...options });
-  return { code, stdout: out.stdout(), stderr: out.stderr() };
-}
-
-function withFixture(assertions) {
-  const fixture = createFixture();
-  const env = { NOTEWORTHY_DB: fixture.file };
-  try {
-    assertions({ fixture, invoke: (argv, options) => invoke(argv, { env, ...options }) });
-  } finally {
-    fixture.cleanup();
-  }
-}
 
 test("no command is a usage error", () => {
   const result = invoke([]);
@@ -33,6 +16,16 @@ test("an unknown command is a usage error", () => {
   const result = invoke(["frobnicate"]);
   assert.equal(result.code, 2);
   assert.match(result.stderr, /Unknown command: frobnicate/);
+});
+
+test("--version, -v and the version command print the package version", () => {
+  const { version } = require("../../package.json");
+  for (const argv of [["--version"], ["-v"], ["version"]]) {
+    const result = invoke(argv);
+    assert.equal(result.code, 0, `${argv.join(" ")} exits clean`);
+    assert.equal(result.stdout, `${version}\n`, `${argv.join(" ")} prints the version`);
+    assert.equal(result.stderr, "");
+  }
 });
 
 test("help lists every command and exits clean", () => {
@@ -124,6 +117,14 @@ test("list filters by tag name and status, and rejects an unknown notebook", () 
     assert.deepEqual(
       active.stdout.trimEnd().split("\n").map((line) => line.split("\t")[0]),
       ["note:b"],
+    );
+
+    // note:c holds the fixture's only `completed` status; this is the one
+    // assertion that proves the seeded status is a documented, filterable one.
+    const completed = call(["list", "--status", "completed"]);
+    assert.deepEqual(
+      completed.stdout.trimEnd().split("\n").map((line) => line.split("\t")[0]),
+      ["note:c"],
     );
 
     const unknown = call(["list", "--book", "Ghost"]);
