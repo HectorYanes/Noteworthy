@@ -20,13 +20,16 @@ Commands:
       <status> is one of none, active, onHold, completed, dropped.
   search <text> [--json]
       Match title and body, ignoring case; --json prints the compact records.
-  export <link|id> --out <dir>
-      Write <title>.md plus res/ with the images.
+  export <link|id> --out <dir> [--force]
+      Write <title>.md plus res/ with the images. An existing target is
+      refused unless --force is given. An image reference that cannot be
+      resolved is reported on stderr and exits 1, after the markdown is
+      written.
 
 Flags belong to a command: --json to read, list and search; --book, --tag
-and --status to list; --out to export. A flag outside its command is a
-usage error. Every command also accepts --help and -h. --version prints
-the version.
+and --status to list; --out and --force to export. A flag outside its
+command is a usage error. Every command also accepts --help and -h.
+--version prints the version.
 
 A note is addressed as noteworthy://note/<id> or note:<uuid>.
 Exit codes: 0 success, 1 runtime failure, 2 usage error.
@@ -66,7 +69,7 @@ const COMMANDS = {
     targetLabel: "text",
   },
   export: {
-    flags: { "--out": true },
+    flags: { "--out": true, "--force": false },
     target: "note",
     targetLabel: "a note link or id",
     requires: [{ flag: "--out", message: "export needs --out <dir>" }],
@@ -250,9 +253,12 @@ function run(argv, options = {}) {
     if (!note) {
       throw new Error(`No note ${target}`);
     }
-    const written = exportNote({ note, out: parsed.out, store });
+    const written = exportNote({ note, out: parsed.out, store, force: parsed.force === true });
+    for (const issue of written.incomplete) {
+      io.stderr.write(`unresolved image reference ${issue.reference}: ${issue.reason}\n`);
+    }
     io.stdout.write(`${written.path}\n`);
-    return 0;
+    return written.incomplete.length > 0 ? 1 : 0;
   } catch (error) {
     const code = error instanceof UsageError ? 2 : 1;
     io.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);

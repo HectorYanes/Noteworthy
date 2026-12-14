@@ -30,18 +30,18 @@ Load this skill when the user asks to read, list, or search notes in Noteworthy,
 | Which note do I mean | `list` — one line per note |
 | Notes in a notebook, tag, or status | `list --book <id\|name> --tag <id\|name> --status <status>` — `<status>` is one of `none`, `active`, `onHold`, `completed`, `dropped` |
 | Find by text | `search <text>` |
-| Note plus real image files | `export <link\|id> --out <dir>` |
+| Note plus real image files | `export <link\|id> --out <dir> [--force]` |
 
 ## Execution Steps
 
 1. Run from the repository root: `node bin/noteworthy.js <command>`. If `noteworthy` is on `PATH` (`npm link`), call it directly.
 2. Let the CLI resolve the database. It reads `NOTEWORTHY_DB`, else the per-platform user-data directory: `$XDG_CONFIG_HOME/noteworthy` or `~/.config/noteworthy` on Linux, `~/Library/Application Support/noteworthy` on macOS, `%APPDATA%/noteworthy` on Windows, always with `documents.db` inside.
-3. Read the exit code: `0` success, `1` runtime failure (unknown id, malformed link, missing database, unreadable `--out`), `2` usage error. On a non-zero exit, report the one-line stderr message as it is.
-4. Use `export` only when the user needs the images as files; it writes `<title>.md` plus `res/` under `--out` and nothing else.
+3. Read the exit code: `0` success, `1` runtime failure (unknown id, malformed link, missing database, unreadable `--out`, an export that refuses to overwrite existing files, or an export with an image reference it cannot resolve), `2` usage error. On a non-zero exit, report the stderr lines as they are.
+4. Use `export` only when the user needs the images as files; it writes `<title>.md` plus `res/` under `--out` and nothing else. It refuses to overwrite an existing `<title>.md` or `res/` file unless `--force` is given, and it exits `1` when an image reference cannot be resolved, after writing the markdown without that image.
 
 ## Output Contract
 
-Return the note body as markdown for `read`, the JSON array for `list --json` or `search --json`, and the written path for `export`. Never present a partial result as complete: a failed command produced no note.
+Return the note body as markdown for `read`, the JSON array for `list --json` or `search --json`, and the written path for `export`. Never present a partial result as complete: a command that exits `1` produced no note, except `export`, which writes the markdown and then exits `1` when an image reference could not be resolved; report every unresolved reference it names on stderr.
 
 ## References
 

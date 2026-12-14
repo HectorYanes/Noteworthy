@@ -26,7 +26,7 @@ Delegate everything that can be delegated. Work inline only for state checks, on
 - `npm test` runs the full `node --test` suite.
 - `npm run typecheck` runs `tsc --noEmit`; with `checkJs: false`, only files marked `// @ts-check` are checked.
 - `npm start` launches the app.
-- `node bin/noteworthy.js <command>` reads notes without Electron: `read <link|id> [--json]`, `list [--book|--tag|--status] [--json]`, `search <text> [--json]`, `export <link|id> --out <dir>`. It opens `documents.db` read-only and never writes to it.
+- `node bin/noteworthy.js <command>` reads notes without Electron: `read <link|id> [--json]`, `list [--book|--tag|--status] [--json]`, `search <text> [--json]`, `export <link|id> --out <dir> [--force]`. It opens `documents.db` read-only and never writes to it.
 
 ## Agent skill
 
