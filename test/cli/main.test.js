@@ -133,6 +133,42 @@ test("list filters by tag name and status, and rejects an unknown notebook", () 
   });
 });
 
+test("every documented status is accepted and filters by that status", () => {
+  withFixture(({ invoke: call }) => {
+    const ids = (result) =>
+      result.stdout
+        .trimEnd()
+        .split("\n")
+        .filter(Boolean)
+        .map((line) => line.split("\t")[0]);
+    const expectations = [
+      ["none", ["note:a"]],
+      ["active", ["note:b"]],
+      ["completed", ["note:c"]],
+      ["onHold", []],
+      ["dropped", []],
+    ];
+    for (const [status, expected] of expectations) {
+      const result = call(["list", "--status", status]);
+      assert.equal(result.code, 0, `--status ${status} exits clean`);
+      assert.equal(result.stderr, "", `--status ${status} writes no stderr`);
+      assert.deepEqual(ids(result), expected, `--status ${status} filters`);
+    }
+  });
+});
+
+test("list --json keeps filtering by status", () => {
+  withFixture(({ invoke: call }) => {
+    const result = call(["list", "--json", "--status", "active"]);
+    assert.equal(result.code, 0, result.stderr);
+    assert.equal(result.stderr, "");
+    assert.deepEqual(
+      JSON.parse(result.stdout).map((note) => note._id),
+      ["note:b"],
+    );
+  });
+});
+
 test("list --json is an array of the compact record", () => {
   withFixture(({ invoke: call }) => {
     const result = call(["list", "--json"]);

@@ -1,6 +1,6 @@
 const os = require("node:os");
 
-const { NotesReader } = require("../notes/notes.reader");
+const { NOTE_STATUSES, NotesReader } = require("../notes/notes.reader");
 const { parseNoteUri } = require("../shared/note-link");
 const { openStore, resolveDatabasePath } = require("./database");
 const { exportNote } = require("./export");
@@ -46,6 +46,10 @@ Exit codes: 0 success, 1 runtime failure, 2 usage error.
  *   opens), `"text"` (one free string) or `"none"` (no positional argument).
  * - `targetLabel` completes "<command> needs …" and words the rejection when a
  *   command accepts no positional argument.
+ * - `choices` maps a value-taking flag to the closed set of values it accepts,
+ *   so an unknown value is a usage error instead of a silently empty result.
+ *   The set is not retyped here: `--status` reads `NOTE_STATUSES`, the enum's
+ *   only owner.
  * - `requires` lists flags the command cannot run without, each with the exact
  *   usage message to raise.
  *
@@ -60,6 +64,7 @@ const COMMANDS = {
   },
   list: {
     flags: { "--json": false, "--book": true, "--tag": true, "--status": true },
+    choices: { "--status": NOTE_STATUSES },
     target: "none",
     targetLabel: "list takes no argument; filter with --book, --tag or --status",
   },
@@ -130,6 +135,12 @@ function parseArgs(argv) {
   }
   if (spec.target !== "none" && parsed.target === undefined) {
     throw new UsageError(`${first} needs ${spec.targetLabel}`);
+  }
+  for (const [flag, allowed] of Object.entries(spec.choices ?? {})) {
+    const value = parsed[flag.slice(2)];
+    if (value !== undefined && !allowed.includes(value)) {
+      throw new UsageError(`No ${flag.slice(2)} named ${value}; expected one of ${allowed.join(", ")}`);
+    }
   }
   for (const requirement of spec.requires ?? []) {
     if (parsed[requirement.flag.slice(2)] === undefined) {
