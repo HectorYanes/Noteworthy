@@ -1,8 +1,11 @@
 const { filterNotes, noteComparator, searchNotes, DEFAULT_SORT } = require("../shared/note-view");
+const { NOTE_STATUSES } = require("./note.model");
 
 /**
  * Read notes the way the app reads them. Filtering and ordering come from
  * `src/shared/note-view.js`, so the CLI cannot drift from the interface.
+ * `NOTE_STATUSES` is re-exported from `note.model.js`, its single owner, so
+ * the CLI can validate `--status` without importing the private model.
  */
 class NotesReader {
   constructor({ store }) {
@@ -13,11 +16,6 @@ class NotesReader {
   get(id) {
     const note = this.store.get(id);
     return note && typeof note._id === "string" && note._id.startsWith("note:") ? note : undefined;
-  }
-
-  /** Any document by id. The exporter needs this for images. */
-  document(id) {
-    return this.store.get(id);
   }
 
   all() {
@@ -63,4 +61,4 @@ class NotesReader {
   }
 }
 
-module.exports = { NotesReader };
+module.exports = { NOTE_STATUSES, NotesReader };

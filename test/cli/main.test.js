@@ -1,26 +1,9 @@
 const assert = require("node:assert/strict");
 const test = require("node:test");
 
-const { run } = require("../../src/cli/main");
-const { createFixture, capture } = require("../support/cli");
+const { invoke, withFixture } = require("../support/cli");
 
 const LINK = "noteworthy://note/note:a";
-
-function invoke(argv, options = {}) {
-  const out = capture();
-  const code = run(argv, { io: out.io, ...options });
-  return { code, stdout: out.stdout(), stderr: out.stderr() };
-}
-
-function withFixture(assertions) {
-  const fixture = createFixture();
-  const env = { NOTEWORTHY_DB: fixture.file };
-  try {
-    assertions({ fixture, invoke: (argv, options) => invoke(argv, { env, ...options }) });
-  } finally {
-    fixture.cleanup();
-  }
-}
 
 test("no command is a usage error", () => {
   const result = invoke([]);
@@ -33,6 +16,16 @@ test("an unknown command is a usage error", () => {
   const result = invoke(["frobnicate"]);
   assert.equal(result.code, 2);
   assert.match(result.stderr, /Unknown command: frobnicate/);
+});
+
+test("--version, -v and the version command print the package version", () => {
+  const { version } = require("../../package.json");
+  for (const argv of [["--version"], ["-v"], ["version"]]) {
+    const result = invoke(argv);
+    assert.equal(result.code, 0, `${argv.join(" ")} exits clean`);
+    assert.equal(result.stdout, `${version}\n`, `${argv.join(" ")} prints the version`);
+    assert.equal(result.stderr, "");
+  }
 });
 
 test("help lists every command and exits clean", () => {
@@ -126,9 +119,53 @@ test("list filters by tag name and status, and rejects an unknown notebook", () 
       ["note:b"],
     );
 
+    // note:c holds the fixture's only `completed` status; this is the one
+    // assertion that proves the seeded status is a documented, filterable one.
+    const completed = call(["list", "--status", "completed"]);
+    assert.deepEqual(
+      completed.stdout.trimEnd().split("\n").map((line) => line.split("\t")[0]),
+      ["note:c"],
+    );
+
     const unknown = call(["list", "--book", "Ghost"]);
     assert.equal(unknown.code, 2);
     assert.match(unknown.stderr, /No notebook named Ghost/);
+  });
+});
+
+test("every documented status is accepted and filters by that status", () => {
+  withFixture(({ invoke: call }) => {
+    const ids = (result) =>
+      result.stdout
+        .trimEnd()
+        .split("\n")
+        .filter(Boolean)
+        .map((line) => line.split("\t")[0]);
+    const expectations = [
+      ["none", ["note:a"]],
+      ["active", ["note:b"]],
+      ["completed", ["note:c"]],
+      ["onHold", []],
+      ["dropped", []],
+    ];
+    for (const [status, expected] of expectations) {
+      const result = call(["list", "--status", status]);
+      assert.equal(result.code, 0, `--status ${status} exits clean`);
+      assert.equal(result.stderr, "", `--status ${status} writes no stderr`);
+      assert.deepEqual(ids(result), expected, `--status ${status} filters`);
+    }
+  });
+});
+
+test("list --json keeps filtering by status", () => {
+  withFixture(({ invoke: call }) => {
+    const result = call(["list", "--json", "--status", "active"]);
+    assert.equal(result.code, 0, result.stderr);
+    assert.equal(result.stderr, "");
+    assert.deepEqual(
+      JSON.parse(result.stdout).map((note) => note._id),
+      ["note:b"],
+    );
   });
 });
 
@@ -171,6 +208,101 @@ test("search --json is an array of the compact record", () => {
     const records = JSON.parse(result.stdout);
     assert.equal(Array.isArray(records), true);
     assert.deepEqual(Object.keys(records[0]).sort(), ["_id", "bookId", "title", "updatedAt"]);
+  });
+});
+
+function addControlNote(fixture) {
+  const { DocumentStore } = require("../../src/shared/document-store");
+  const store = new DocumentStore({ path: fixture.file });
+  store.put({
+    _id: "note:control",
+    title: "bad\x1btitle\rcar\treturn\x00nul\x7fdel",
+    body: "line one\n\ttabbed\x1b[31mred\x00nul\rcr\x7fdel",
+    bookId: "book:inbox",
+    status: "none",
+    tags: [],
+    pinned: false,
+    createdAt: 4_000,
+    updatedAt: 4_000,
+  });
+  store.db.close();
+}
+
+const RAW_CONTROL = /[\x00-\x08\x0b-\x1f\x7f]/;
+const SEARCH_CONTROL = /[\x00-\x1f\x7f]/;
+
+test("list escapes every C0 control and DEL in a title, keeping the field tabs", () => {
+  withFixture(({ fixture, invoke: call }) => {
+    addControlNote(fixture);
+    const result = call(["list"]);
+    assert.equal(result.code, 0, result.stderr);
+    const line = result.stdout.split("\n").find((entry) => entry.startsWith("note:control\t"));
+    assert.ok(line, "the control note has a line");
+    assert.equal(
+      line,
+      "note:control\t1970-01-01T00:00:04.000Z\tbad\\x1btitle\\x0dcar\\x09return\\x00nul\\x7fdel",
+    );
+    const title = line.split("\t")[2];
+    assert.doesNotMatch(title, SEARCH_CONTROL);
+    assert.equal(result.stdout.split("\n")[0].split("\t").length, 3, "separators stay real tabs");
+  });
+});
+
+test("search escapes every C0 control and DEL in a title, keeping the field tabs", () => {
+  withFixture(({ fixture, invoke: call }) => {
+    addControlNote(fixture);
+    const result = call(["search", "bad"]);
+    assert.equal(result.code, 0, result.stderr);
+    const line = result.stdout.split("\n").find((entry) => entry.startsWith("note:control\t"));
+    assert.ok(line, "the control note has a line");
+    assert.equal(
+      line,
+      "note:control\t1970-01-01T00:00:04.000Z\tbad\\x1btitle\\x0dcar\\x09return\\x00nul\\x7fdel",
+    );
+    const title = line.split("\t")[2];
+    assert.doesNotMatch(title, SEARCH_CONTROL);
+    assert.equal(line.split("\t").length, 3, "separators stay real tabs");
+  });
+});
+
+test("read escapes control characters except newline and tab", () => {
+  withFixture(({ fixture, invoke: call }) => {
+    addControlNote(fixture);
+    const result = call(["read", "note:control"]);
+    assert.equal(result.code, 0, result.stderr);
+    assert.equal(
+      result.stdout,
+      "line one\n\ttabbed\\x1b[31mred\\x00nul\\x0dcr\\x7fdel\n",
+    );
+    assert.match(result.stdout, /\n\t/, "newline and tab survive as content");
+    assert.doesNotMatch(result.stdout, RAW_CONTROL);
+  });
+});
+
+test("--json output keeps the original control characters", () => {
+  withFixture(({ fixture, invoke: call }) => {
+    addControlNote(fixture);
+    const title = "bad\x1btitle\rcar\treturn\x00nul\x7fdel";
+    const body = "line one\n\ttabbed\x1b[31mred\x00nul\rcr\x7fdel";
+
+    const readJson = call(["read", "note:control", "--json"]);
+    assert.equal(readJson.code, 0, readJson.stderr);
+    assert.doesNotMatch(readJson.stdout, /\\x[0-9a-f]{2}/);
+    const record = JSON.parse(readJson.stdout);
+    assert.equal(record.title, title);
+    assert.equal(record.body, body);
+
+    const listJson = call(["list", "--json"]);
+    assert.equal(listJson.code, 0, listJson.stderr);
+    assert.doesNotMatch(listJson.stdout, /\\x[0-9a-f]{2}/);
+    const listed = JSON.parse(listJson.stdout).find((note) => note._id === "note:control");
+    assert.equal(listed.title, title);
+
+    const searchJson = call(["search", "bad", "--json"]);
+    assert.equal(searchJson.code, 0, searchJson.stderr);
+    assert.doesNotMatch(searchJson.stdout, /\\x[0-9a-f]{2}/);
+    const found = JSON.parse(searchJson.stdout).find((note) => note._id === "note:control");
+    assert.equal(found.title, title);
   });
 });
 

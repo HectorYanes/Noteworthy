@@ -35,15 +35,11 @@ function assertExists(databasePath) {
   }
 }
 
-/** A raw read-only connection. The caller closes it. */
-function openNotesDatabase({ path: databasePath }) {
-  assertExists(databasePath);
-  const db = new (require("node:sqlite").DatabaseSync)(databasePath, { readOnly: true });
-  db.exec(`PRAGMA busy_timeout = ${BUSY_TIMEOUT_MS}`);
-  return db;
-}
-
-/** The document store the reader needs, opened read-only. */
+/**
+ * The document store the CLI reads through: the single read-only open, used
+ * by every command and by tests. `assertExists` runs first so a missing
+ * database never creates one, and the caller closes `store.db`.
+ */
 function openStore({ path: databasePath }) {
   assertExists(databasePath);
   const store = new DocumentStore({ path: databasePath, readOnly: true });
@@ -53,7 +49,6 @@ function openStore({ path: databasePath }) {
 
 module.exports = {
   BUSY_TIMEOUT_MS,
-  openNotesDatabase,
   openStore,
   resolveDatabasePath,
 };

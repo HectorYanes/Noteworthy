@@ -11,12 +11,22 @@ Noteworthy is an original Electron notebook reconstructed from the installed Ink
 - The app id is `noteworthy`. On startup, `documents.db` and `plugins/` are copied from the legacy `my-ink-drop` user-data directory when the new one is empty. Legacy `myinkdrop-*` localStorage keys are read once and rewritten under `noteworthy-*`.
 - Add no dependency without asking. The local store is `node:sqlite`.
 
+## Delegation loop (mandatory)
+
+Delegate everything that can be delegated. Work inline only for state checks, one-line answers, and edits whose whole surface the parent already holds; when in doubt, delegate.
+
+1. **Explorer first.** Before any writer, launch a read-only explorer and ask for a `path:line` handoff: what exists, which functions are dead, who calls what, which tests pin the behaviour, and where the spec contradicts the code. Skip the explorer only when the exact set of files the worker will touch is already known — a previous handoff listed them, or the parent just wrote them. "I think I know" is not that.
+2. **Worker second.** Hand the worker the spec by reference, the explorer handoff verbatim, the exact allowed edit surfaces, and an explicit statement of which checks are test-first (expected RED) and which are characterization (green on first run). The worker never commits; the parent owns git.
+3. **Verify third.** Every worker result goes to an independent verifier before delivery. Give it the baseline commit, the spec, and the probe areas. It builds its own harness and treats the worker's evidence as a claim, not proof.
+4. **Repeat worker → verify until clean.** Blockers go back to a worker, then to the verifier again; the cycle repeats until the verifier reports no blockers. Each correction is scoped to the reported blockers, and a newly discovered defect starts its own cycle. Advisories are the parent's decision to accept or schedule, never a silent fix.
+5. **Close.** Only after a clean verify: the parent runs the focused test, the full suite and `npm run typecheck` as a spot check, commits the work unit, and reports. Push, pull request and merge stay the user's decision.
+
 ## Commands
 
 - `npm test` runs the full `node --test` suite.
 - `npm run typecheck` runs `tsc --noEmit`; with `checkJs: false`, only files marked `// @ts-check` are checked.
 - `npm start` launches the app.
-- `node bin/noteworthy.js <command>` reads notes without Electron: `read <link|id> [--json]`, `list [--book|--tag|--status] [--json]`, `search <text> [--json]`, `export <link|id> --out <dir>`. It opens `documents.db` read-only and never writes to it.
+- `node bin/noteworthy.js <command>` reads notes without Electron: `read <link|id> [--json]`, `list [--book|--tag|--status] [--json]`, `search <text> [--json]`, `export <link|id> --out <dir> [--force]`. It opens `documents.db` read-only and never writes to it.
 
 ## Agent skill
 
