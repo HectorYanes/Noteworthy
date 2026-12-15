@@ -30,7 +30,7 @@ Delegate everything that can be delegated. Work inline only for state checks, on
 
 ## Agent skill
 
-`skills/noteworthy-notes/SKILL.md` teaches an agent when to use the read-only CLI and how to resolve the database on each platform. Keep it in sync with `src/cli/` when commands or flags change.
+`.opencode/skills/noteworthy-notes/SKILL.md` teaches an agent when to use the read-only CLI and how to resolve the database on each platform. Keep it in sync with `src/cli/` when commands or flags change.
 
 ## Keyboard shortcuts (mandatory)
 
