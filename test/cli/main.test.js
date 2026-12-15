@@ -211,6 +211,101 @@ test("search --json is an array of the compact record", () => {
   });
 });
 
+function addControlNote(fixture) {
+  const { DocumentStore } = require("../../src/shared/document-store");
+  const store = new DocumentStore({ path: fixture.file });
+  store.put({
+    _id: "note:control",
+    title: "bad\x1btitle\rcar\treturn\x00nul\x7fdel",
+    body: "line one\n\ttabbed\x1b[31mred\x00nul\rcr\x7fdel",
+    bookId: "book:inbox",
+    status: "none",
+    tags: [],
+    pinned: false,
+    createdAt: 4_000,
+    updatedAt: 4_000,
+  });
+  store.db.close();
+}
+
+const RAW_CONTROL = /[\x00-\x08\x0b-\x1f\x7f]/;
+const SEARCH_CONTROL = /[\x00-\x1f\x7f]/;
+
+test("list escapes every C0 control and DEL in a title, keeping the field tabs", () => {
+  withFixture(({ fixture, invoke: call }) => {
+    addControlNote(fixture);
+    const result = call(["list"]);
+    assert.equal(result.code, 0, result.stderr);
+    const line = result.stdout.split("\n").find((entry) => entry.startsWith("note:control\t"));
+    assert.ok(line, "the control note has a line");
+    assert.equal(
+      line,
+      "note:control\t1970-01-01T00:00:04.000Z\tbad\\x1btitle\\x0dcar\\x09return\\x00nul\\x7fdel",
+    );
+    const title = line.split("\t")[2];
+    assert.doesNotMatch(title, SEARCH_CONTROL);
+    assert.equal(result.stdout.split("\n")[0].split("\t").length, 3, "separators stay real tabs");
+  });
+});
+
+test("search escapes every C0 control and DEL in a title, keeping the field tabs", () => {
+  withFixture(({ fixture, invoke: call }) => {
+    addControlNote(fixture);
+    const result = call(["search", "bad"]);
+    assert.equal(result.code, 0, result.stderr);
+    const line = result.stdout.split("\n").find((entry) => entry.startsWith("note:control\t"));
+    assert.ok(line, "the control note has a line");
+    assert.equal(
+      line,
+      "note:control\t1970-01-01T00:00:04.000Z\tbad\\x1btitle\\x0dcar\\x09return\\x00nul\\x7fdel",
+    );
+    const title = line.split("\t")[2];
+    assert.doesNotMatch(title, SEARCH_CONTROL);
+    assert.equal(line.split("\t").length, 3, "separators stay real tabs");
+  });
+});
+
+test("read escapes control characters except newline and tab", () => {
+  withFixture(({ fixture, invoke: call }) => {
+    addControlNote(fixture);
+    const result = call(["read", "note:control"]);
+    assert.equal(result.code, 0, result.stderr);
+    assert.equal(
+      result.stdout,
+      "line one\n\ttabbed\\x1b[31mred\\x00nul\\x0dcr\\x7fdel\n",
+    );
+    assert.match(result.stdout, /\n\t/, "newline and tab survive as content");
+    assert.doesNotMatch(result.stdout, RAW_CONTROL);
+  });
+});
+
+test("--json output keeps the original control characters", () => {
+  withFixture(({ fixture, invoke: call }) => {
+    addControlNote(fixture);
+    const title = "bad\x1btitle\rcar\treturn\x00nul\x7fdel";
+    const body = "line one\n\ttabbed\x1b[31mred\x00nul\rcr\x7fdel";
+
+    const readJson = call(["read", "note:control", "--json"]);
+    assert.equal(readJson.code, 0, readJson.stderr);
+    assert.doesNotMatch(readJson.stdout, /\\x[0-9a-f]{2}/);
+    const record = JSON.parse(readJson.stdout);
+    assert.equal(record.title, title);
+    assert.equal(record.body, body);
+
+    const listJson = call(["list", "--json"]);
+    assert.equal(listJson.code, 0, listJson.stderr);
+    assert.doesNotMatch(listJson.stdout, /\\x[0-9a-f]{2}/);
+    const listed = JSON.parse(listJson.stdout).find((note) => note._id === "note:control");
+    assert.equal(listed.title, title);
+
+    const searchJson = call(["search", "bad", "--json"]);
+    assert.equal(searchJson.code, 0, searchJson.stderr);
+    assert.doesNotMatch(searchJson.stdout, /\\x[0-9a-f]{2}/);
+    const found = JSON.parse(searchJson.stdout).find((note) => note._id === "note:control");
+    assert.equal(found.title, title);
+  });
+});
+
 test("list omits notes in the trash pseudo notebook", () => {
   withFixture(({ fixture, invoke: call }) => {
     const { DocumentStore } = require("../../src/shared/document-store");

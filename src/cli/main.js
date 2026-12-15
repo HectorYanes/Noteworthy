@@ -31,6 +31,10 @@ and --status to list; --out and --force to export. A flag outside its
 command is a usage error. Every command also accepts --help and -h.
 --version prints the version.
 
+Control characters in a title (list, search) or body (read) are escaped as
+\\xNN so a note cannot rewrite a terminal line; read keeps newline and tab
+as markdown content. --json keeps JSON's own escaping.
+
 A note is addressed as noteworthy://note/<id> or note:<uuid>.
 Exit codes: 0 success, 1 runtime failure, 2 usage error.
 `;
@@ -187,8 +191,23 @@ function full(note) {
   };
 }
 
+/**
+ * Escape C0 control characters and DEL as `\xNN` so note text cannot rewrite
+ * a terminal line or inject into an agent transcript. `allowed` names control
+ * characters kept verbatim; `read` keeps newline and tab because the body is
+ * markdown. `--json` never passes through here: JSON escapes on its own.
+ */
+function escapeControls(value, allowed = "") {
+  return String(value ?? "").replace(/[\x00-\x1f\x7f]/g, (character) =>
+    allowed.includes(character)
+      ? character
+      : `\\x${character.charCodeAt(0).toString(16).padStart(2, "0")}`,
+  );
+}
+
 function line(note) {
-  return `${note._id}\t${new Date(note.updatedAt ?? 0).toISOString()}\t${note.title || "Untitled"}\n`;
+  const title = escapeControls(note.title || "Untitled");
+  return `${note._id}\t${new Date(note.updatedAt ?? 0).toISOString()}\t${title}\n`;
 }
 
 function writeJson(io, value) {
@@ -228,7 +247,11 @@ function run(argv, options = {}) {
       if (!note) {
         throw new Error(`No note ${target}`);
       }
-      io.stdout.write(parsed.json ? `${JSON.stringify(full(note), null, 2)}\n` : `${note.body ?? ""}\n`);
+      io.stdout.write(
+        parsed.json
+          ? `${JSON.stringify(full(note), null, 2)}\n`
+          : `${escapeControls(note.body ?? "", "\n\t")}\n`,
+      );
       return 0;
     }
 

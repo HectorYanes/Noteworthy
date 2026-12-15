@@ -43,6 +43,8 @@ Load this skill when the user asks to read, list, or search notes in Noteworthy,
 
 Return the note body as markdown for `read`, the JSON array for `list --json` or `search --json`, and the written path for `export`. Never present a partial result as complete: a command that exits `1` produced no note, except `export`, which writes the markdown and then exits `1` when an image reference could not be resolved; report every unresolved reference it names on stderr.
 
+Tabular `list` and `search` output escape every control character in a title as `\xNN` (lowercase two-digit hex), including tab; `read` escapes the same set except newline and tab, because the body is markdown. `--json` keeps JSON's own escaping.
+
 ## References
 
 - `AGENTS.md` — repository conventions and the shortcut contract.
