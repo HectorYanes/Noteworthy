@@ -16,6 +16,7 @@ const {
   matchesQuery,
   noteComparator,
   normalizeSort,
+  notesInBookScope,
   readSort,
   relativeTime,
   searchNotes,
@@ -345,4 +346,72 @@ test("an unknown or blank sort falls back to the default", () => {
     field: "created",
     direction: "desc",
   });
+});
+
+test("notesInBookScope returns only real notes inside the notebook subtree scope", () => {
+  const notes = [
+    note({ _id: "root", bookId: "book:root" }),
+    note({ _id: "child", bookId: "book:child" }),
+    note({ _id: "grandchild", bookId: "book:grandchild" }),
+    note({ _id: "other", bookId: "book:other" }),
+    note({ _id: "trashed", bookId: "trash" }),
+    note({ _id: "template", bookId: "template" }),
+  ];
+
+  const scoped = notesInBookScope(notes, ["book:root", "book:child", "book:grandchild"]);
+  assert.deepEqual(scoped.map((item) => item._id), ["root", "child", "grandchild"]);
+  assert.deepEqual(notesInBookScope(notes, new Set(["book:child"])).map((item) => item._id), ["child"]);
+  assert.deepEqual(notesInBookScope(notes, []), []);
+  assert.deepEqual(notesInBookScope(undefined, ["book:root"]), []);
+});
+
+test("filterNotes accepts scopeBookIds and composes with status, tag and query", () => {
+  const notes = [
+    note({ _id: "root-active", bookId: "book:root", status: "active", tags: ["tag:1"], title: "Alpha" }),
+    note({ _id: "child-done", bookId: "book:child", status: "completed", tags: ["tag:2"], title: "Alpha child" }),
+    note({ _id: "child-active", bookId: "book:child", status: "active", tags: ["tag:1"], title: "Beta" }),
+    note({ _id: "other", bookId: "book:other", status: "active", tags: ["tag:1"], title: "Alpha other" }),
+    note({ _id: "trashed", bookId: "trash", status: "active", tags: ["tag:1"], title: "Alpha trash" }),
+  ];
+  const scopeBookIds = ["book:root", "book:child"];
+
+  assert.deepEqual(
+    filterNotes(notes, { scopeBookIds }).map((item) => item._id),
+    ["root-active", "child-done", "child-active"],
+  );
+  assert.deepEqual(
+    filterNotes(notes, { scopeBookIds, status: "active" }).map((item) => item._id),
+    ["root-active", "child-active"],
+  );
+  assert.deepEqual(
+    filterNotes(notes, { scopeBookIds, tagId: "tag:2" }).map((item) => item._id),
+    ["child-done"],
+  );
+  assert.deepEqual(
+    filterNotes(notes, { scopeBookIds, query: "Alpha" }).map((item) => item._id),
+    ["root-active", "child-done"],
+  );
+  assert.deepEqual(
+    filterNotes(notes, { scopeBookIds, status: "active", tagId: "tag:1", query: "Alpha" }).map((item) => item._id),
+    ["root-active"],
+  );
+});
+
+test("scoped counts derive from notes inside scope only", () => {
+  const notes = [
+    note({ _id: "a", bookId: "book:root", status: "active", tags: ["tag:1"] }),
+    note({ _id: "b", bookId: "book:child", status: "completed", tags: ["tag:1", "tag:2"] }),
+    note({ _id: "c", bookId: "book:other", status: "dropped", tags: ["tag:3"] }),
+  ];
+  const scoped = notesInBookScope(notes, ["book:root", "book:child"]);
+
+  assert.deepEqual(countByStatus(scoped), {
+    active: 1,
+    onHold: 0,
+    completed: 1,
+    dropped: 0,
+    none: 0,
+  });
+  assert.deepEqual(countByTag(scoped), { "tag:1": 2, "tag:2": 1 });
+  assert.deepEqual(countByBook(scoped), { "book:root": 1, "book:child": 1 });
 });

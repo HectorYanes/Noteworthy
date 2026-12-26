@@ -251,13 +251,46 @@
   }
 
   /**
+   * @param {readonly string[] | ReadonlySet<string> | null | undefined} bookIds
+   * @returns {Set<string> | null}
+   */
+  function toBookIdSet(bookIds) {
+    if (!bookIds) {
+      return null;
+    }
+    if (bookIds instanceof Set) {
+      return bookIds;
+    }
+    const ids = new Set(bookIds);
+    return ids;
+  }
+
+  /**
    * @param {readonly ViewNote[] | null | undefined} notes
-   * @param {NoteQuery} [query]
+   * @param {readonly string[] | ReadonlySet<string> | null | undefined} scopeBookIds
+   * @returns {ViewNote[]} Real notes whose book is inside the scope.
+   */
+  function notesInBookScope(notes, scopeBookIds) {
+    const ids = toBookIdSet(scopeBookIds);
+    if (!ids || ids.size === 0) {
+      return [];
+    }
+    return (notes ?? []).filter((note) => ids.has(note.bookId) && !isPseudoBookId(note.bookId));
+  }
+
+  /**
+   * @param {readonly ViewNote[] | null | undefined} notes
+   * @param {NoteQuery & { scopeBookIds?: readonly string[] | ReadonlySet<string> }} [query]
    * @returns {ViewNote[]} Notes matching every supplied field.
    */
-  function filterNotes(notes, { query, bookId, status, tagId } = {}) {
+  function filterNotes(notes, { query, bookId, status, tagId, scopeBookIds } = {}) {
+    const scopeIds = toBookIdSet(scopeBookIds);
     return (notes ?? []).filter((note) => {
-      if (bookId) {
+      if (scopeIds) {
+        if (!scopeIds.has(note.bookId) || isPseudoBookId(note.bookId)) {
+          return false;
+        }
+      } else if (bookId) {
         if (note.bookId !== bookId) {
           return false;
         }
@@ -455,6 +488,7 @@
     matchesQuery,
     noteComparator,
     normalizeSort,
+    notesInBookScope,
     readSort,
     relativeTime,
     searchNotes,
