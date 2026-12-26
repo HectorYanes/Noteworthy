@@ -365,23 +365,20 @@
         }),
       );
 
+      const allSection = element("section", { className: "sidebar-section workspace-section" });
+      allSection.append(allNotesButton);
+
+      const notebooksSection = element("section", { className: "sidebar-section workspace-section" });
+      notebooksSection.append(element("h2", { className: "sidebar-heading", text: "Notebooks" }), childrenList);
+
+      const statusSection = element("section", { className: "sidebar-section workspace-section" });
+      statusSection.append(element("h2", { className: "sidebar-heading", text: "Status" }), statusList);
+
+      const tagsSection = element("section", { className: "sidebar-section workspace-section" });
+      tagsSection.append(element("h2", { className: "sidebar-heading", text: "Tags" }), tagList);
+
       const view = elements.workspaceView;
-      view.replaceChildren(
-        breadcrumb(rootBook),
-        element("section", { className: "sidebar-section workspace-section" }, [allNotesButton]),
-        element("section", { className: "sidebar-section workspace-section" }, [
-          element("h2", { className: "sidebar-heading", text: "Notebooks" }),
-          childrenList,
-        ]),
-        element("section", { className: "sidebar-section workspace-section" }, [
-          element("h2", { className: "sidebar-heading", text: "Status" }),
-          statusList,
-        ]),
-        element("section", { className: "sidebar-section workspace-section" }, [
-          element("h2", { className: "sidebar-heading", text: "Tags" }),
-          tagList,
-        ]),
-      );
+      view.replaceChildren(breadcrumb(rootBook), allSection, notebooksSection, statusSection, tagsSection);
     }
 
     function render() {
