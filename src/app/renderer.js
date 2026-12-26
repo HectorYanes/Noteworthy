@@ -24,6 +24,8 @@ const elements = {
   trash: document.getElementById("trash"),
   notebooks: document.getElementById("notebooks"),
   newNotebook: document.getElementById("new-notebook"),
+  workspaceView: document.getElementById("workspace-view"),
+  libraryView: document.getElementById("library-view"),
   notebookDialog: document.getElementById("notebook-dialog"),
   notebookDialogTitle: document.getElementById("notebook-dialog-title"),
   notebookForm: document.getElementById("notebook-form"),
@@ -102,6 +104,7 @@ const store = createStore({
   editorMode: "split",
   selectedNote: undefined,
   saveTimer: undefined,
+  notebookWorkspaceId: undefined,
 });
 
 const views = {};
@@ -279,13 +282,19 @@ async function openNoteFromLink(noteId) {
       throw new Error(`Note not found: ${noteId}`);
     }
     const state = store.get();
+    if (state.notebookWorkspaceId) {
+      const scope = notebookScopeIds(state.notebookWorkspaceId);
+      if (!scope.includes(note.bookId)) {
+        store.set({ notebookWorkspaceId: undefined });
+      }
+    }
     // A trashed or template note belongs to a pseudo book; the rest of the app
     // reads those as filter kinds, never as a notebook id.
     if (note.bookId === "trash" || note.bookId === "template") {
-      if (state.filter.kind !== note.bookId) {
+      if (store.get().filter.kind !== note.bookId) {
         await selectFilter(note.bookId, undefined);
       }
-    } else if (state.filter.kind !== "book" || state.filter.value !== note.bookId) {
+    } else if (store.get().filter.kind !== "book" || store.get().filter.value !== note.bookId) {
       await selectFilter("book", note.bookId);
     }
     await openNote(note._id);
@@ -294,6 +303,25 @@ async function openNoteFromLink(noteId) {
   } catch (error) {
     setStatus(`Could not open that note link: ${error?.message ?? String(error)}`, "error");
   }
+}
+
+function notebookScopeIds(bookId) {
+  const state = store.get();
+  return [bookId, ...window.noteworthyNotebookTree.descendantIds(state.notebooks, bookId)];
+}
+
+async function openNotebookWorkspace(bookId) {
+  await flushSave();
+  store.set({ notebookWorkspaceId: bookId, filter: { kind: "all", value: undefined } });
+  views.library.render();
+  views.notes.render();
+}
+
+async function closeNotebookWorkspace() {
+  await flushSave();
+  store.set({ notebookWorkspaceId: undefined, filter: { kind: "all", value: undefined } });
+  views.library.render();
+  views.notes.render();
 }
 
 async function selectFilter(kind, value) {
@@ -557,11 +585,25 @@ async function moveNoteToBook(bookId, noteId) {
 
 async function deleteNotebook(id) {
   await flushSave();
+  const before = store.get();
+  const removedWorkspace =
+    before.notebookWorkspaceId &&
+    new Set([id, ...window.noteworthyNotebookTree.descendantIds(before.notebooks, id)]).has(
+      before.notebookWorkspaceId,
+    );
   await notebooksApi.deleteNotebook(id);
 
   const state = store.get();
+  const patch = {};
   if (state.filter.kind === "book" && state.filter.value === id) {
-    store.set({ filter: { kind: "book", value: "book:inbox" } });
+    patch.filter = { kind: "book", value: "book:inbox" };
+  }
+  if (removedWorkspace) {
+    patch.notebookWorkspaceId = undefined;
+    patch.filter = { kind: "all", value: undefined };
+  }
+  if (Object.keys(patch).length > 0) {
+    store.set(patch);
   }
 
   await reloadNotebooks();
@@ -800,6 +842,7 @@ const actions = {
   addTagFromInput,
   applyTemplate,
   changeStatus,
+  closeNotebookWorkspace,
   createNote,
   createNoteFromTemplate,
   copyNoteLink,
@@ -816,9 +859,11 @@ const actions = {
   layoutState: () => views.layout.state(),
   menuModel: () => views.menu.model(),
   moveNoteToBook,
+  notebookScopeIds,
   onBodyInput,
   openNote,
   openNoteFromLink,
+  openNotebookWorkspace,
   removeTag,
   restoreNote,
   restoreRevision,
@@ -865,6 +910,14 @@ elements.panelToggleEditor?.addEventListener("click", () => {
 document.addEventListener("keydown", (event) => {
   if (views.palette.isOpen()) {
     return;
+  }
+  if (event.key === "Escape" && !event.defaultPrevented && store.get().notebookWorkspaceId) {
+    const dialogOpen = Array.from(document.querySelectorAll("dialog[open]")).length > 0;
+    if (!dialogOpen) {
+      event.preventDefault();
+      actions.closeNotebookWorkspace().catch(reportError);
+      return;
+    }
   }
   const action = shortcuts.resolveShortcut(event, { isMac });
   if (!action) {

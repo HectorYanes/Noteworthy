@@ -42,12 +42,25 @@
 
     function visibleNotes() {
       const state = store.get();
+      const workspaceId = state.notebookWorkspaceId;
+      const isPseudo = state.filter.kind === "trash" || state.filter.kind === "template";
+      let scopeBookIds;
+      let bookId;
+      if (workspaceId && !isPseudo) {
+        scopeBookIds =
+          state.filter.kind === "book"
+            ? actions.notebookScopeIds(state.filter.value)
+            : actions.notebookScopeIds(workspaceId);
+      } else {
+        bookId = helpers.bookIdForFilter(state.filter);
+      }
       return helpers
         .filterNotes(state.allNotes, {
           query: state.query,
-          bookId: helpers.bookIdForFilter(state.filter),
+          bookId,
           status: state.filter.kind === "status" ? state.filter.value : undefined,
           tagId: state.filter.kind === "tag" ? state.filter.value : undefined,
+          scopeBookIds,
         })
         .sort(helpers.noteComparator(state.sort));
     }

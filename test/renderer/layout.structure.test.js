@@ -170,3 +170,18 @@ test("the editor panel toggle fallback is hidden by default and visible only in 
   assert.ok(distractionOnly, "distraction-free rule for editor panel toggle exists");
   assert.match(distractionOnly[1], /display:\s*(inline-grid|grid)\b/, "editor panel toggle is shown in distraction-free");
 });
+
+test("notebook detail pill swaps with the count on hover and stays focus-visible", () => {
+  assert.match(CSS, /\.notebook-detail\s*\{[\s\S]*?display:\s*none/);
+  assert.match(CSS, /\.notebook-row:hover\s+\.notebook-detail[\s\S]*?display:\s*inline-flex/);
+  assert.match(CSS, /\.notebook-row:focus-within\s+\.notebook-detail/);
+  assert.match(CSS, /\.notebook-row:hover\s+\.notebook-item\s+\.sidebar-count[\s\S]*?display:\s*none/);
+  assert.match(CSS, /\.notebook-row:focus-within\s+\.notebook-item\s+\.sidebar-count/);
+  assert.match(CSS, /\.notebook-detail:focus-visible/);
+});
+
+test("workspace breadcrumb and view containers have layout styles", () => {
+  assert.match(CSS, /\.workspace-breadcrumb\s*\{/);
+  assert.match(CSS, /\.workspace-breadcrumb-link\s*\{/);
+  assert.match(CSS, /\.library-view,\s*\.workspace-view\s*\{[\s\S]*?display:\s*flex/);
+});

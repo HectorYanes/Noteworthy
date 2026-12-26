@@ -97,3 +97,52 @@ test("the single-file import paths keep their bridge calls and status messages",
   assert.ok(renderer.includes('setStatus("Import canceled", "info")'));
   assert.ok(renderer.includes('`Imported ${notes.length} note${notes.length === 1 ? "" : "s"}`'));
 });
+
+test("library view exposes notebook workspace detail affordance and breadcrumb", () => {
+  const library = fs.readFileSync(path.join(ROOT, "src", "library", "library.view.js"), "utf8");
+
+  assert.match(library, /notebook-detail/);
+  assert.match(library, /Detail \\u203a/);
+  assert.match(library, /Open notebook details:/);
+  assert.match(library, /workspace-breadcrumb/);
+  assert.match(library, /Back to library/);
+  assert.match(library, /openNotebookWorkspace/);
+  assert.match(library, /closeNotebookWorkspace/);
+});
+
+test("workspace renders scoped counts and derived tags for the active notebook", () => {
+  const library = fs.readFileSync(path.join(ROOT, "src", "library", "library.view.js"), "utf8");
+
+  assert.match(library, /notesInBookScope/);
+  assert.match(library, /countByStatus\(scoped\)/);
+  assert.match(library, /countByTag\(scoped\)/);
+  assert.match(library, /usedTagIds/);
+  assert.match(library, /workspaceTags/);
+});
+
+test("workspace drills down into a child notebook from its own detail affordance", () => {
+  const library = fs.readFileSync(path.join(ROOT, "src", "library", "library.view.js"), "utf8");
+
+  assert.match(library, /const children = state\.notebooks\.filter\(\(book\) => book\.parentBookId === rootId\)/);
+  assert.match(library, /children\.map\(\(book\) => notebookRow/);
+  assert.match(library, /actions\.openNotebookWorkspace\(book\._id\)/);
+});
+
+test("renderer wires notebook workspace state and escape exit", () => {
+  const renderer = fs.readFileSync(path.join(ROOT, "src", "app", "renderer.js"), "utf8");
+
+  assert.match(renderer, /notebookWorkspaceId: undefined/);
+  assert.match(renderer, /async function openNotebookWorkspace/);
+  assert.match(renderer, /async function closeNotebookWorkspace/);
+  assert.match(renderer, /notebookScopeIds/);
+  assert.match(renderer, /Escape/);
+  assert.match(renderer, /closeNotebookWorkspace\(\)\.catch\(reportError\)/);
+});
+
+test("notes view filters by workspace scope including descendant notebooks", () => {
+  const notes = fs.readFileSync(path.join(ROOT, "src", "notes", "notes.view.js"), "utf8");
+
+  assert.match(notes, /notebookWorkspaceId/);
+  assert.match(notes, /scopeBookIds/);
+  assert.match(notes, /notebookScopeIds/);
+});

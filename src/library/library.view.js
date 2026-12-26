@@ -52,6 +52,31 @@
       return span;
     }
 
+    function isActiveFilter(kind, value) {
+      const { filter } = store.get();
+      return filter.kind === kind && filter.value === value;
+    }
+
+    function markCurrent(node, isActive) {
+      if (isActive) {
+        node.setAttribute("aria-current", "true");
+      } else {
+        node.removeAttribute("aria-current");
+      }
+    }
+
+    function workspaceId() {
+      return store.get().notebookWorkspaceId;
+    }
+
+    function scopeIdsFor(bookId) {
+      return actions.notebookScopeIds(bookId);
+    }
+
+    function scopedNotes(bookId) {
+      return helpers.notesInBookScope(store.get().allNotes, scopeIdsFor(bookId));
+    }
+
     function notebookRow(book, depth, count) {
       const row = element("div", { className: "notebook-row" });
       row.style.setProperty("--notebook-depth", String(depth));
@@ -72,6 +97,20 @@
         actions.selectFilter("book", book._id).catch(reportError);
       });
 
+      const detail = element("button", {
+        className: "notebook-detail",
+        type: "button",
+        text: "Detail \u203a",
+        attrs: {
+          "aria-label": `Open notebook details: ${book.name}`,
+          title: `Open notebook details: ${book.name}`,
+        },
+      });
+      detail.addEventListener("click", (event) => {
+        event.stopPropagation();
+        actions.openNotebookWorkspace(book._id).catch(reportError);
+      });
+
       const settings = element("button", {
         className: "notebook-actions",
         type: "button",
@@ -86,21 +125,8 @@
         openDialog(book._id);
       });
 
-      row.append(button, settings);
+      row.append(button, detail, settings);
       return row;
-    }
-
-    function markCurrent(node, isActive) {
-      if (isActive) {
-        node.setAttribute("aria-current", "true");
-      } else {
-        node.removeAttribute("aria-current");
-      }
-    }
-
-    function isActiveFilter(kind, value) {
-      const { filter } = store.get();
-      return filter.kind === kind && filter.value === value;
     }
 
     function openDialog(id, defaults = {}) {
@@ -204,7 +230,7 @@
       return deleteNotebookById(id, reportError);
     }
 
-    function render() {
+    function renderLibrary() {
       const state = store.get();
       const byBook = helpers.countByBook(state.allNotes);
       const byStatus = helpers.countByStatus(state.allNotes);
@@ -253,6 +279,121 @@
           return button;
         }),
       );
+    }
+
+    function breadcrumb(rootBook) {
+      const nav = element("div", { className: "workspace-breadcrumb", attrs: { "aria-label": "Workspace breadcrumb" } });
+      const back = element("button", {
+        className: "workspace-breadcrumb-link",
+        type: "button",
+        attrs: { "aria-label": "Back to library" },
+      });
+      back.append(icons.icon("stack"), element("span", { className: "workspace-breadcrumb-label", text: "Library" }));
+      back.addEventListener("click", () => {
+        actions.closeNotebookWorkspace().catch(reportError);
+      });
+
+      const separator = element("span", { className: "workspace-breadcrumb-sep", text: "\u203a", attrs: { "aria-hidden": "true" } });
+      const current = element("span", { className: "workspace-breadcrumb-current" });
+      current.append(notebookGlyph(rootBook), element("span", { className: "workspace-breadcrumb-label", text: rootBook.name }));
+      nav.append(back, separator, current);
+      return nav;
+    }
+
+    function renderWorkspace() {
+      const state = store.get();
+      const rootId = workspaceId();
+      const rootBook = state.notebooks.find((book) => book._id === rootId);
+      if (!rootBook) {
+        // Workspace target disappeared; fall back to library view.
+        actions.closeNotebookWorkspace().catch(reportError);
+        return;
+      }
+
+      const scope = scopeIdsFor(rootId);
+      const scoped = helpers.notesInBookScope(state.allNotes, scope);
+      const byStatus = helpers.countByStatus(scoped);
+      const byTag = helpers.countByTag(scoped);
+      const activeAll = state.filter.kind === "all";
+
+      const allNotesButton = makeSidebarItem("All Notes", scoped.length, { iconName: "stack", isActive: activeAll });
+      allNotesButton.id = "workspace-all-notes";
+      allNotesButton.addEventListener("click", () => {
+        actions.selectFilter("all", undefined).catch(reportError);
+      });
+
+      const children = state.notebooks.filter((book) => book.parentBookId === rootId);
+      const childrenList = element("div", { className: "sidebar-list workspace-notebooks" });
+      childrenList.replaceChildren(
+        ...children.map((book) => notebookRow(book, 0, helpers.notesInBookScope(state.allNotes, scopeIdsFor(book._id)).length)),
+      );
+
+      const statusList = element("div", { className: "sidebar-list workspace-status-list" });
+      statusList.replaceChildren(
+        ...STATUS_ITEMS.map((status) => {
+          const button = makeSidebarItem(status.label, byStatus[status.value] ?? 0, {
+            isActive: isActiveFilter("status", status.value),
+          });
+          button.dataset.status = status.value;
+          button.addEventListener("click", () => {
+            actions.selectFilter("status", status.value).catch(reportError);
+          });
+          return button;
+        }),
+      );
+
+      const usedTagIds = new Set();
+      for (const note of scoped) {
+        for (const tagId of note.tags ?? []) {
+          usedTagIds.add(tagId);
+        }
+      }
+      const workspaceTags = state.tags.filter((tag) => usedTagIds.has(tag._id));
+      const tagList = element("div", { className: "sidebar-list workspace-tag-list" });
+      tagList.replaceChildren(
+        ...workspaceTags.map((tag) => {
+          const button = makeSidebarItem(tag.name, byTag[tag._id] ?? 0, {
+            iconName: "hash",
+            isActive: isActiveFilter("tag", tag._id),
+          });
+          button.dataset.tagId = tag._id;
+          Object.assign(button.dataset, tagColors.tagColorDataset(tag.color));
+          button.addEventListener("click", () => {
+            actions.selectFilter("tag", tag._id).catch(reportError);
+          });
+          return button;
+        }),
+      );
+
+      const allSection = element("section", { className: "sidebar-section workspace-section" });
+      allSection.append(allNotesButton);
+
+      const notebooksSection = element("section", { className: "sidebar-section workspace-section" });
+      notebooksSection.append(element("h2", { className: "sidebar-heading", text: "Notebooks" }), childrenList);
+
+      const statusSection = element("section", { className: "sidebar-section workspace-section" });
+      statusSection.append(element("h2", { className: "sidebar-heading", text: "Status" }), statusList);
+
+      const tagsSection = element("section", { className: "sidebar-section workspace-section" });
+      tagsSection.append(element("h2", { className: "sidebar-heading", text: "Tags" }), tagList);
+
+      const view = elements.workspaceView;
+      view.replaceChildren(breadcrumb(rootBook), allSection, notebooksSection, statusSection, tagsSection);
+    }
+
+    function render() {
+      const active = Boolean(workspaceId());
+      if (elements.workspaceView) {
+        elements.workspaceView.hidden = !active;
+      }
+      if (elements.libraryView) {
+        elements.libraryView.hidden = active;
+      }
+      if (active) {
+        renderWorkspace();
+        return;
+      }
+      renderLibrary();
     }
 
     elements.allNotes.prepend(icons.icon("stack"));

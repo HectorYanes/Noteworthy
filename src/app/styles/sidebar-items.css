@@ -208,3 +208,128 @@
   color: var(--text);
 }
 
+/* Notebook detail pill */
+
+.notebook-detail {
+  flex: none;
+  display: none;
+  align-items: center;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.notebook-row:hover .notebook-detail,
+.notebook-row:focus-within .notebook-detail {
+  display: inline-flex;
+}
+
+.notebook-row:hover .notebook-item .sidebar-count,
+.notebook-row:focus-within .notebook-item .sidebar-count {
+  display: none;
+}
+
+.notebook-detail:hover {
+  background: var(--panel-muted);
+  color: var(--text);
+  border-color: var(--muted);
+}
+
+.notebook-detail:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* Workspace view */
+
+.library-view,
+.workspace-view {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.library-view[hidden],
+.workspace-view[hidden] {
+  display: none !important;
+}
+
+.workspace-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 0 4px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.workspace-breadcrumb-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 4px 2px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.workspace-breadcrumb-link:hover {
+  color: var(--text);
+}
+
+.workspace-breadcrumb-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  border-radius: 4px;
+}
+
+.workspace-breadcrumb-link .icon {
+  width: 14px;
+  height: 14px;
+}
+
+.workspace-breadcrumb-sep {
+  flex: none;
+  color: var(--muted);
+}
+
+.workspace-breadcrumb-current {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--text);
+  font-weight: 600;
+}
+
+.workspace-breadcrumb-current .sidebar-icon {
+  width: 14px;
+  height: 14px;
+}
+
+.workspace-breadcrumb-current .sidebar-icon svg {
+  width: 14px;
+  height: 14px;
+}
+
+.workspace-breadcrumb-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.workspace-section {
+  min-width: 0;
+}
+

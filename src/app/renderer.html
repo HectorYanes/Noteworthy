@@ -68,42 +68,45 @@
 
         <div class="scroll-host" data-scrollbar>
           <nav class="sidebar-nav" aria-label="Library" data-scroll-scroller>
-            <section class="sidebar-section">
-              <button id="all-notes" type="button" class="sidebar-item">
-                <span class="sidebar-label">All Notes</span>
-                <span id="all-notes-count" class="sidebar-count">0</span>
-              </button>
-              <button id="trash" type="button" class="sidebar-item">
-                <span class="sidebar-label">Trash</span>
-              </button>
-              <button id="templates" type="button" class="sidebar-item">
-                <span class="sidebar-label">Templates</span>
-              </button>
-            </section>
+            <div id="workspace-view" class="workspace-view" hidden></div>
+            <div id="library-view" class="library-view">
+              <section class="sidebar-section">
+                <button id="all-notes" type="button" class="sidebar-item">
+                  <span class="sidebar-label">All Notes</span>
+                  <span id="all-notes-count" class="sidebar-count">0</span>
+                </button>
+                <button id="trash" type="button" class="sidebar-item">
+                  <span class="sidebar-label">Trash</span>
+                </button>
+                <button id="templates" type="button" class="sidebar-item">
+                  <span class="sidebar-label">Templates</span>
+                </button>
+              </section>
 
-            <section class="sidebar-section">
-              <div class="sidebar-heading-row">
-                <h2 class="sidebar-heading">Notebooks</h2>
-                <button
-                  id="new-notebook"
-                  type="button"
-                  class="icon-button notebook-add"
-                  title="New notebook"
-                  aria-label="New notebook"
-                >+</button>
-              </div>
-              <div id="notebooks" class="sidebar-list"></div>
-            </section>
+              <section class="sidebar-section">
+                <div class="sidebar-heading-row">
+                  <h2 class="sidebar-heading">Notebooks</h2>
+                  <button
+                    id="new-notebook"
+                    type="button"
+                    class="icon-button notebook-add"
+                    title="New notebook"
+                    aria-label="New notebook"
+                  >+</button>
+                </div>
+                <div id="notebooks" class="sidebar-list"></div>
+              </section>
 
-            <section class="sidebar-section">
-              <h2 class="sidebar-heading">Status</h2>
-              <div id="status-list" class="sidebar-list"></div>
-            </section>
+              <section class="sidebar-section">
+                <h2 class="sidebar-heading">Status</h2>
+                <div id="status-list" class="sidebar-list"></div>
+              </section>
 
-            <section class="sidebar-section">
-              <h2 class="sidebar-heading">Tags</h2>
-              <div id="tag-list" class="sidebar-list"></div>
-            </section>
+              <section class="sidebar-section">
+                <h2 class="sidebar-heading">Tags</h2>
+                <div id="tag-list" class="sidebar-list"></div>
+              </section>
+            </div>
           </nav>
           <div class="scrollbar" aria-hidden="true"><div class="scrollbar-thumb"></div></div>
         </div>
