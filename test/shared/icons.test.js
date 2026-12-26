@@ -3,7 +3,17 @@ const test = require("node:test");
 
 const icons = require("../../src/shared/icons");
 
-const REQUIRED = ["hash", "notebook", "pin", "plus", "stack", "template", "trash"];
+const REQUIRED = [
+  "gear",
+  "hash",
+  "notebook",
+  "panelLeft",
+  "pin",
+  "plus",
+  "stack",
+  "template",
+  "trash",
+];
 
 test("ships every icon the navigation depends on", () => {
   for (const name of REQUIRED) {

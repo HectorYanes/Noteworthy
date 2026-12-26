@@ -99,3 +99,74 @@ test("resizer styling keeps the drag affordance and the focus ring", () => {
   assert.match(CSS, /\.panel-resizer:focus-visible/, "the handle keeps a visible focus state");
   assert.match(CSS, /html\.resizing/, "dragging suppresses text selection");
 });
+
+test("the note-list header exposes a panel toggle before the notebook title", () => {
+  const title = HTML.match(/<div class="note-list-title">([\s\S]*?)<div class="note-list-actions">/);
+  assert.ok(title, "note-list title row exists");
+  const block = title[1];
+  const toggleIndex = block.indexOf('id="panel-toggle"');
+  const nameIndex = block.indexOf('id="notebook-title"');
+  assert.ok(toggleIndex >= 0, "panel toggle exists in the title row");
+  assert.ok(toggleIndex < nameIndex, "panel toggle sits before the notebook title");
+
+  const toggle = block.match(/<button[^>]*id="panel-toggle"[\s\S]*?<\/button>/);
+  assert.ok(toggle, "panel toggle is a button");
+  assert.match(toggle[0], /aria-label="Toggle notebooks panel"/);
+  assert.match(toggle[0], /aria-pressed="(true|false)"/);
+  assert.match(toggle[0], /class="[^"]*\bicon-button\b[^"]*\bpanel-toggle\b/);
+});
+
+test("the renderer wires the preferences button and both panel toggle buttons", () => {
+  const renderer = fs.readFileSync(
+    path.join(__dirname, "..", "..", "src", "app", "renderer.js"),
+    "utf8",
+  );
+  assert.match(renderer, /function syncPanelToggle/);
+  assert.match(renderer, /views\.layout\.toggleSidebar\(\);\n\s*syncPanelToggle\(\);/);
+  assert.match(renderer, /function syncPanelToggle[\s\S]*?elements\.panelToggle\?\.setAttribute\("aria-pressed"/);
+  assert.match(renderer, /function syncPanelToggle[\s\S]*?elements\.panelToggleEditor\?\.setAttribute\("aria-pressed"/);
+  assert.match(renderer, /elements\.panelToggle\?\.addEventListener\("click"[\s\S]*toggleSidebar\(\)/);
+  assert.match(renderer, /elements\.panelToggleEditor\?\.addEventListener\("click"[\s\S]*toggleSidebar\(\)/);
+  assert.match(
+    renderer,
+    /elements\.preferencesButton\?\.addEventListener\("click"[\s\S]*api\.openPreferences\(\)/,
+  );
+});
+
+test("the panel toggle shows an active border when the notebooks panel is visible", () => {
+  assert.match(CSS, /\.panel-toggle\[aria-pressed="true"\]/);
+  assert.match(CSS, /\.panel-toggle\[aria-pressed="true"\]\s*\{[\s\S]*?border-color/);
+});
+
+test("the editor exposes a distraction-free-only panel toggle outside the editor panel", () => {
+  const main = HTML.match(/<main class="editor">([\s\S]*?)<\/main>/);
+  assert.ok(main, "editor main exists");
+  const mainBlock = main[1];
+
+  const toggle = mainBlock.match(/<button[^>]*id="panel-toggle-editor"[\s\S]*?<\/button>/);
+  assert.ok(toggle, "editor panel toggle exists in markup");
+  assert.match(toggle[0], /aria-label="Toggle notebooks panel"/);
+  assert.match(toggle[0], /aria-pressed="(true|false)"/);
+  assert.match(toggle[0], /title="Toggle notebooks panel"/);
+  assert.match(toggle[0], /class="[^"]*\bicon-button\b[^"]*\bpanel-toggle\b[^"]*\bpanel-toggle-editor\b/);
+
+  const panelStart = mainBlock.indexOf('<section id="editor-panel"');
+  const toggleIndex = mainBlock.indexOf('id="panel-toggle-editor"');
+  assert.ok(panelStart >= 0, "editor panel exists");
+  assert.ok(toggleIndex >= 0 && toggleIndex < panelStart, "editor panel toggle sits before the editor panel");
+
+  const panel = mainBlock.match(/<section[^>]*id="editor-panel"[\s\S]*?<\/section>/);
+  assert.ok(panel, "editor panel markup exists");
+  assert.doesNotMatch(panel[0], /id="panel-toggle-editor"/, "editor panel toggle is not inside the editor panel");
+});
+
+test("the editor panel toggle fallback is hidden by default and visible only in distraction-free", () => {
+  const base = ruleBlock(".panel-toggle-editor");
+  assert.match(base, /display:\s*none\b/, "editor panel toggle is hidden by default");
+
+  const distractionOnly = CSS.match(
+    /html\[data-layout="distraction-free"\]\s+\.panel-toggle-editor\s*\{([\s\S]*?)\}/,
+  );
+  assert.ok(distractionOnly, "distraction-free rule for editor panel toggle exists");
+  assert.match(distractionOnly[1], /display:\s*(inline-grid|grid)\b/, "editor panel toggle is shown in distraction-free");
+});

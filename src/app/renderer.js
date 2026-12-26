@@ -40,6 +40,8 @@ const elements = {
   statusList: document.getElementById("status-list"),
   tagList: document.getElementById("tag-list"),
   notes: document.getElementById("notes"),
+  panelToggle: document.getElementById("panel-toggle"),
+  panelToggleEditor: document.getElementById("panel-toggle-editor"),
   notebookTitle: document.getElementById("notebook-title"),
   noteCount: document.getElementById("note-count"),
   emptyTrash: document.getElementById("empty-trash"),
@@ -69,6 +71,7 @@ const elements = {
   exportSelect: document.getElementById("export-select"),
   statusLine: document.getElementById("status-line"),
   menuButton: document.getElementById("menu-button"),
+  preferencesButton: document.getElementById("preferences-button"),
   appMenu: document.getElementById("app-menu"),
   sidebarResizer: document.getElementById("sidebar-resizer"),
   noteListResizer: document.getElementById("note-list-resizer"),
@@ -161,8 +164,15 @@ function reportError(error) {
   setStatus(error?.message ?? String(error), "error");
 }
 
+function syncPanelToggle() {
+  const visible = Boolean(views.layout?.state().sidebarVisible);
+  elements.panelToggle?.setAttribute("aria-pressed", String(visible));
+  elements.panelToggleEditor?.setAttribute("aria-pressed", String(visible));
+}
+
 function toggleSidebar() {
   views.layout.toggleSidebar();
+  syncPanelToggle();
 }
 
 function toggleDistractionFree() {
@@ -837,6 +847,20 @@ views.contextMenu = window.noteworthyContextMenuView.mount(context);
 views.menu = window.noteworthyMenuView.mount(context);
 views.palette = window.noteworthyPaletteView.mount(context);
 views.transfer = window.noteworthyTransferView.mount(context);
+
+syncPanelToggle();
+
+elements.preferencesButton?.addEventListener("click", () => {
+  api.openPreferences();
+});
+
+elements.panelToggle?.addEventListener("click", () => {
+  toggleSidebar();
+});
+
+elements.panelToggleEditor?.addEventListener("click", () => {
+  toggleSidebar();
+});
 
 document.addEventListener("keydown", (event) => {
   if (views.palette.isOpen()) {
