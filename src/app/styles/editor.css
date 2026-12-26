@@ -1,6 +1,7 @@
 /* Editor */
 
 .editor {
+  position: relative;
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -98,6 +99,22 @@ select.meta-chip {
   gap: 8px;
   padding-bottom: 10px;
   border-bottom: 1px solid var(--border);
+}
+
+.panel-toggle-editor {
+  display: none;
+}
+
+html[data-layout="distraction-free"] .panel-toggle-editor {
+  display: grid;
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  z-index: 5;
+}
+
+html[data-layout="distraction-free"] #editor-panel:not([hidden]) {
+  padding-top: 52px;
 }
 
 button[aria-pressed="true"] {

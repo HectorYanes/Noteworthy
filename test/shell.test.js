@@ -31,4 +31,15 @@ test("starting the shell opens this app's renderer", () => {
   assert.match(document, /id="app-menu"/);
   assert.match(document, /id="info-dialog"/);
   assert.match(document, /menu\.model\.js/);
+
+  const menuIndex = document.indexOf('id="menu-button"');
+  const preferencesIndex = document.indexOf('id="preferences-button"');
+  assert.ok(preferencesIndex > menuIndex, "preferences button follows the menu button");
+  const preferencesButton = document.match(
+    /<button[^>]*id="preferences-button"[\s\S]*?<\/button>/,
+  );
+  assert.ok(preferencesButton, "preferences button exists");
+  assert.match(preferencesButton[0], /aria-label="Preferences"/);
+  assert.match(preferencesButton[0], /title="Preferences"/);
+  assert.match(preferencesButton[0], /class="menu-button"/);
 });

@@ -79,6 +79,12 @@
   border-color: var(--border);
 }
 
+.panel-toggle[aria-pressed="true"] {
+  color: var(--text);
+  border-color: var(--border);
+  background: var(--panel-muted);
+}
+
 #note-search {
   width: 100%;
   margin-top: 10px;
