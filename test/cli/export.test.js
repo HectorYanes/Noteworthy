@@ -619,3 +619,49 @@ test("wrapped base64 is accepted and every malformed payload is reported", () =>
     }
   }
 });
+
+test("the body is authoritative: a note resolves a file it does not own", () => {
+  const fixture = createFixture();
+  const target = fs.mkdtempSync(path.join(os.tmpdir(), "noteworthy-export-borrowed-"));
+  const id = "33333333-4444-4555-8666-777777777777";
+  const reference = `noteworthy-file:///file:${id}`;
+  try {
+    fixture.store.put({
+      _id: `file:${id}`,
+      name: "borrowed.png",
+      contentType: "image/png",
+      contentLength: 68,
+      publicIn: ["note:someone-else"],
+      createdAt: 1,
+      _attachments: { index: { content_type: "image/png", data: NOTE_IMAGE } },
+    });
+    fixture.store.put({
+      _id: "note:borrowed",
+      title: "Borrowed image",
+      body: `![borrowed](${reference})`,
+      bookId: "book:inbox",
+      status: "none",
+      tags: [],
+      createdAt: 1,
+      updatedAt: 4_000,
+    });
+
+    const result = exportTo(fixture, ["export", "note:borrowed", "--out", target]);
+
+    assert.equal(result.code, 0, result.stderr);
+    assert.equal(result.stderr, "");
+    const markdown = path.join(target, "Borrowed image.md");
+    assert.equal(result.stdout, `${markdown}\n`);
+    assert.match(
+      fs.readFileSync(markdown, "utf8"),
+      new RegExp(`!\\[borrowed\\]\\(res/${id}\\.png\\)`),
+      "the reference is rewritten to the exported image",
+    );
+    const image = path.join(target, "res", `${id}.png`);
+    assert.equal(fs.existsSync(image), true, "the unowned image is written");
+    assert.equal(fs.readFileSync(image).toString("base64"), NOTE_IMAGE);
+  } finally {
+    fixture.cleanup();
+    fs.rmSync(target, { recursive: true, force: true });
+  }
+});

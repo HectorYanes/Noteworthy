@@ -100,6 +100,9 @@ function exportNote({ note, out, store, force = false }) {
       incomplete.push({ reference, reason: "invalid file reference" });
       return reference;
     }
+    // The body is authoritative for attachment resolution (issue #45): notes
+    // are trusted local content, so any stored file id is resolved without an
+    // ownership or `publicIn` check against this note.
     const image = store.get(fileId);
     if (!image) {
       incomplete.push({ reference, reason: "no file record" });
